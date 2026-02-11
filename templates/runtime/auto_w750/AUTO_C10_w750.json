@@ -1,0 +1,41 @@
+﻿{
+    "id":  "AUTO_C10_w750",
+    "version":  1,
+    "class":  "C10",
+    "targetWidth":  750,
+    "representative":  {
+                           "refId":  "3 (2)",
+                           "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w750\\3 (2)\\3 (2)_w750_sec003.jpg",
+                           "aHash":  "e3ffffc0c080e1e7"
+                       },
+    "slots":  [
+                  {
+                      "key":  "bg",
+                      "type":  "bg",
+                      "required":  true
+                  },
+                  {
+                      "key":  "product_cut",
+                      "type":  "product_cut",
+                      "required":  false
+                  },
+                  {
+                      "key":  "support",
+                      "type":  "support",
+                      "required":  false
+                  },
+                  {
+                      "key":  "text",
+                      "type":  "text",
+                      "required":  true
+                  }
+              ],
+    "typography":  {
+                       "lineHeightMin":  1.1,
+                       "lineHeightMax":  2,
+                       "minFontPx":  14
+                   },
+    "paddingRatio":  0.06,
+    "notes":  "Auto-generated v1 (aHash clustering). Layout rules/slot bboxes TBD.",
+    "generatedAt":  "2026-02-06T11:53:41"
+}

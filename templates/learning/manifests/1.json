@@ -1,0 +1,82 @@
+﻿{
+    "refId":  "1",
+    "createdAt":  "2026-02-06T11:36:01",
+    "targetWidths":  [
+                         1000,
+                         750
+                     ],
+    "sources":  [
+                    {
+                        "source":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\raw_refs\\1\\1.jpg",
+                        "normalized":  {
+                                           "1000":  "templates\\\\learning\\\\normalized_w1000\\\\1\\1_w1000.jpg",
+                                           "750":  "templates\\\\learning\\\\normalized_w750\\\\1\\1_w750.jpg"
+                                       },
+                        "sections":  {
+                                         "1000":  [
+                                                      "templates\\\\learning\\\\sections_w1000\\\\1\\1_w1000_sec001.jpg",
+                                                      "templates\\\\learning\\\\sections_w1000\\\\1\\1_w1000_sec002.jpg",
+                                                      "templates\\\\learning\\\\sections_w1000\\\\1\\1_w1000_sec003.jpg",
+                                                      "templates\\\\learning\\\\sections_w1000\\\\1\\1_w1000_sec004.jpg",
+                                                      "templates\\\\learning\\\\sections_w1000\\\\1\\1_w1000_sec005.jpg",
+                                                      "templates\\\\learning\\\\sections_w1000\\\\1\\1_w1000_sec006.jpg",
+                                                      "templates\\\\learning\\\\sections_w1000\\\\1\\1_w1000_sec007.jpg",
+                                                      "templates\\\\learning\\\\sections_w1000\\\\1\\1_w1000_sec008.jpg",
+                                                      "templates\\\\learning\\\\sections_w1000\\\\1\\1_w1000_sec009.jpg",
+                                                      "templates\\\\learning\\\\sections_w1000\\\\1\\1_w1000_sec010.jpg"
+                                                  ],
+                                         "750":  [
+                                                     "templates\\\\learning\\\\sections_w750\\\\1\\1_w750_sec001.jpg",
+                                                     "templates\\\\learning\\\\sections_w750\\\\1\\1_w750_sec002.jpg",
+                                                     "templates\\\\learning\\\\sections_w750\\\\1\\1_w750_sec003.jpg",
+                                                     "templates\\\\learning\\\\sections_w750\\\\1\\1_w750_sec004.jpg",
+                                                     "templates\\\\learning\\\\sections_w750\\\\1\\1_w750_sec005.jpg",
+                                                     "templates\\\\learning\\\\sections_w750\\\\1\\1_w750_sec006.jpg",
+                                                     "templates\\\\learning\\\\sections_w750\\\\1\\1_w750_sec007.jpg",
+                                                     "templates\\\\learning\\\\sections_w750\\\\1\\1_w750_sec008.jpg",
+                                                     "templates\\\\learning\\\\sections_w750\\\\1\\1_w750_sec009.jpg",
+                                                     "templates\\\\learning\\\\sections_w750\\\\1\\1_w750_sec010.jpg"
+                                                 ]
+                                     }
+                    },
+                    {
+                        "source":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\raw_refs\\1\\2.jpg",
+                        "normalized":  {
+                                           "1000":  "templates\\\\learning\\\\normalized_w1000\\\\1\\2_w1000.jpg",
+                                           "750":  "templates\\\\learning\\\\normalized_w750\\\\1\\2_w750.jpg"
+                                       },
+                        "sections":  {
+                                         "1000":  [
+                                                      "templates\\\\learning\\\\sections_w1000\\\\1\\2_w1000_sec001.jpg",
+                                                      "templates\\\\learning\\\\sections_w1000\\\\1\\2_w1000_sec002.jpg",
+                                                      "templates\\\\learning\\\\sections_w1000\\\\1\\2_w1000_sec003.jpg",
+                                                      "templates\\\\learning\\\\sections_w1000\\\\1\\2_w1000_sec004.jpg",
+                                                      "templates\\\\learning\\\\sections_w1000\\\\1\\2_w1000_sec005.jpg",
+                                                      "templates\\\\learning\\\\sections_w1000\\\\1\\2_w1000_sec006.jpg",
+                                                      "templates\\\\learning\\\\sections_w1000\\\\1\\2_w1000_sec007.jpg",
+                                                      "templates\\\\learning\\\\sections_w1000\\\\1\\2_w1000_sec008.jpg",
+                                                      "templates\\\\learning\\\\sections_w1000\\\\1\\2_w1000_sec009.jpg",
+                                                      "templates\\\\learning\\\\sections_w1000\\\\1\\2_w1000_sec010.jpg",
+                                                      "templates\\\\learning\\\\sections_w1000\\\\1\\2_w1000_sec011.jpg",
+                                                      "templates\\\\learning\\\\sections_w1000\\\\1\\2_w1000_sec012.jpg",
+                                                      "templates\\\\learning\\\\sections_w1000\\\\1\\2_w1000_sec013.jpg"
+                                                  ],
+                                         "750":  [
+                                                     "templates\\\\learning\\\\sections_w750\\\\1\\2_w750_sec001.jpg",
+                                                     "templates\\\\learning\\\\sections_w750\\\\1\\2_w750_sec002.jpg",
+                                                     "templates\\\\learning\\\\sections_w750\\\\1\\2_w750_sec003.jpg",
+                                                     "templates\\\\learning\\\\sections_w750\\\\1\\2_w750_sec004.jpg",
+                                                     "templates\\\\learning\\\\sections_w750\\\\1\\2_w750_sec005.jpg",
+                                                     "templates\\\\learning\\\\sections_w750\\\\1\\2_w750_sec006.jpg",
+                                                     "templates\\\\learning\\\\sections_w750\\\\1\\2_w750_sec007.jpg",
+                                                     "templates\\\\learning\\\\sections_w750\\\\1\\2_w750_sec008.jpg",
+                                                     "templates\\\\learning\\\\sections_w750\\\\1\\2_w750_sec009.jpg",
+                                                     "templates\\\\learning\\\\sections_w750\\\\1\\2_w750_sec010.jpg",
+                                                     "templates\\\\learning\\\\sections_w750\\\\1\\2_w750_sec011.jpg",
+                                                     "templates\\\\learning\\\\sections_w750\\\\1\\2_w750_sec012.jpg",
+                                                     "templates\\\\learning\\\\sections_w750\\\\1\\2_w750_sec013.jpg"
+                                                 ]
+                                     }
+                    }
+                ]
+}

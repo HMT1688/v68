@@ -1,0 +1,8 @@
+[
+  {
+    "origin": ["http://localhost:9999"],
+    "method": ["GET", "HEAD"],
+    "responseHeader": ["Content-Type", "Content-Length"],
+    "maxAgeSeconds": 3600
+  }
+]

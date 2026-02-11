@@ -1,0 +1,7 @@
+﻿{
+    "targetWidth":  750,
+    "createdAt":  "2026-02-06T11:53:41",
+    "items":  59,
+    "avgSimilarity":  0.7598,
+    "note":  "v1 proxy metric = 1 - (min aHash hamming / 64). Higher is more visually similar."
+}

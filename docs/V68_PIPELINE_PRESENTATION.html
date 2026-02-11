@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>V68 AI 파이프라인 흐름도 (쉬운 설명)</title>
+    <style>
+        @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+
+        body {
+            font-family: 'Pretendard', sans-serif;
+            background-color: #f8f9fa;
+            color: #333;
+            margin: 0;
+            padding: 40px;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            padding: 50px;
+            border-radius: 24px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 2.5rem;
+            color: #1a1a1a;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 50px;
+            font-size: 1.1rem;
+        }
+
+        /* Flow Layout */
+        .flow-container {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            position: relative;
+        }
+
+        .step-card {
+            display: flex;
+            background: #fff;
+            border: 2px solid #e9ecef;
+            border-radius: 16px;
+            padding: 24px;
+            align-items: center;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .step-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.05);
+            border-color: #3b82f6;
+        }
+
+        .step-number {
+            font-size: 3rem;
+            font-weight: 900;
+            color: #e9ecef;
+            margin-right: 30px;
+            min-width: 60px;
+            text-align: center;
+        }
+
+        .step-content {
+            flex: 1;
+        }
+
+        .step-title {
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+            color: #1f2937;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .step-desc {
+            font-size: 1rem;
+            color: #6b7280;
+            margin-bottom: 12px;
+        }
+
+        /* Model Badge */
+        .model-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            background: #f3f4f6;
+            color: #4b5563;
+            border: 1px solid #e5e7eb;
+        }
+
+        .model-gemini {
+            background: #eef2ff;
+            color: #4338ca;
+            border-color: #c7d2fe;
+        }
+
+        .model-fal {
+            background: #f0fdf4;
+            color: #15803d;
+            border-color: #bbf7d0;
+        }
+
+        .model-react {
+            background: #eff6ff;
+            color: #1d4ed8;
+            border-color: #bfdbfe;
+        }
+
+        /* Connector Arrow */
+        .arrow {
+            text-align: center;
+            color: #9ca3af;
+            font-size: 24px;
+            margin: -10px 0;
+            z-index: 1;
+        }
+
+        /* Importance Highlight */
+        .highlight {
+            background: #fffbeb;
+            border-color: #fcd34d;
+        }
+
+        .highlight .step-number {
+            color: #fde68a;
+        }
+
+        /* Footer */
+        .footer {
+            margin-top: 50px;
+            text-align: center;
+            font-size: 0.9rem;
+            color: #9ca3af;
+            border-top: 1px solid #e5e7eb;
+            padding-top: 20px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <h1>V68 상세페이지 공장 🏭</h1>
+        <p class="subtitle">AI가 제품 사진을 보고 "알아서" 상세페이지를 만드는 과정</p>
+
+        <div class="flow-container">
+
+            <!-- STEP 1 -->
+            <div class="step-card">
+                <div class="step-number">01</div>
+                <div class="step-content">
+                    <div class="step-title">👀 제품 관찰 (Sensing)</div>
+                    <p class="step-desc">
+                        AI가 사진을 보고 "이게 무슨 제품이지?" 분석합니다.<br>
+                        카테고리, 타겟 고객, 디자인 컨셉을 스스로 결정합니다.
+                    </p>
+                    <span class="model-badge model-gemini">🤖 Gemini 3.0 Pro</span>
+                </div>
+            </div>
+
+            <div class="arrow">⬇️</div>
+
+            <!-- STEP 2 -->
+            <div class="step-card highlight">
+                <div class="step-number">02</div>
+                <div class="step-content">
+                    <div class="step-title">✂️ 깔끔하게 오리기 & 복원 (Verification & Restoration)</div>
+                    <p class="step-desc">
+                        배경을 지우고, <strong>짤리거나 안 보이는 제품 부분을 복원(Inpainting)</strong>합니다.<br>
+                        <strong>"이 제품 사진 맞나요?"</strong> 하고 사람에게 확인을 받습니다. (가장 중요!)
+                    </p>
+                    <div class="gap-2 flex">
+                        <span class="model-badge model-fal">⚡ FAL (BiRefNet)</span>
+                        <span class="model-badge model-fal">⚡ FAL (Flux Inpaint)</span>
+                        <span class="model-badge model-fal">⚡ FAL (SAM2)</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="arrow">⬇️</div>
+
+            <!-- STEP 3 -->
+            <div class="step-card">
+                <div class="step-number">03</div>
+                <div class="step-content">
+                    <div class="step-title">🧠 전략 기획 (Brain Planning)</div>
+                    <p class="step-desc">
+                        확인된 제품 이미지를 가지고 전체 페이지를 구상합니다.<br>
+                        어떤 문구를 쓰고, 어떤 배경을 합성할지 <strong>설계도</strong>를 그립니다.
+                    </p>
+                    <span class="model-badge model-gemini">🤖 Gemini 3.0 Pro</span>
+                </div>
+            </div>
+
+            <div class="arrow">⬇️</div>
+
+            <!-- STEP 4 -->
+            <div class="step-card">
+                <div class="step-number">04</div>
+                <div class="step-content">
+                    <div class="step-title">🎨 장면 확장 (Scene Outpainting)</div>
+                    <p class="step-desc">
+                        완벽해진 제품 이미지를 캔버스에 놓고, <strong>배경을 넓게 확장(Outpainting)</strong>합니다.<br>
+                        센싱된 데이터(조명, 분위기)를 반영하여 리얼한 공간을 만듭니다.
+                    </p>
+                    <div class="gap-2 flex">
+                        <span class="model-badge model-gemini">🤖 Gemini Painter</span>
+                        <span class="model-badge model-fal">⚡ FAL (Flux Outpaint)</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="arrow">⬇️</div>
+
+            <!-- STEP 5 -->
+            <div class="step-card">
+                <div class="step-number">05</div>
+                <div class="step-content">
+                    <div class="step-title">🏗️ 조립 & 완성 (Assembly)</div>
+                    <p class="step-desc">
+                        만들어진 배경 위에 제품, 문구, 아이콘을 예쁘게 배치합니다.<br>
+                        마지막으로 PSD(편집 가능 파일)로 저장하면 끝!
+                    </p>
+                    <span class="model-badge model-react">⚛️ React Canvas Engine</span>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="footer">
+            V68 Studio Pipeline Architecture • Updated 2026.02.05
+        </div>
+    </div>
+
+</body>
+
+</html>

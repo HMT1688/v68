@@ -1,0 +1,50 @@
+{
+  "project": "V68 Detail Page Generator",
+  "version": "1.1.0",
+  "last_updated": "2026-01-30",
+  "models": {
+    "sensing": {
+      "id": "gemini-3-flash-preview",
+      "tier": "FLASH",
+      "capabilities": ["고속 이미지 분석", "멀티모달 이해"],
+      "best_for": "자산 전수 분석 및 메타데이터 추출"
+    },
+    "brain": {
+      "id": "gemini-3-pro-preview",
+      "tier": "PRO",
+      "capabilities": ["AIDA 전략 수립", "구조화된 JSON 출력"],
+      "best_for": "상세페이지 레이아웃 설계 및 섹션 기획"
+    },
+    "id_preserve_v2": {
+      "id": "imagen-product-recontext-preview-06-30",
+      "tier": "IMAGEN_SPECIAL",
+      "capabilities": ["제품 재컨텍스트화", "배경 합성"],
+      "quota_rpm": 10,
+      "best_for": "원본 제품을 유지한 채 새로운 배경/장면 생성 (핵심 모델)"
+    },
+    "factory_main": {
+      "id": "imagen-3.0-generate-002",
+      "tier": "IMAGEN_3",
+      "capabilities": ["실사 질감 표현", "한국어 프롬프트"],
+      "best_for": "일반적인 고품질 제품 이미지 생성"
+    },
+    "id_preserve_v1": {
+      "id": "imagen-3.0-capability-001",
+      "tier": "IMAGEN_3_CAP",
+      "capabilities": ["피사체 맞춤설정", "마스크 기반 수정"],
+      "best_for": "인페인팅 및 정밀한 부분 수정"
+    },
+    "high_res": {
+      "id": "imagen-4.0-ultra-generate-001",
+      "tier": "IMAGEN_4_ULTRA",
+      "capabilities": ["2.8K 초고해상도", "인물 생성 최적화"],
+      "best_for": "최종 히어로 섹션 및 고해상도 출력용"
+    },
+    "upscale": {
+      "id": "imagen-4.0-upscale-preview",
+      "tier": "IMAGEN_4_UPSCALE",
+      "capabilities": ["1700만 화소 업스케일링"],
+      "best_for": "최종 결과물 화질 극대화"
+    }
+  }
+}

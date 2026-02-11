@@ -1,0 +1,223 @@
+﻿{
+    "version": 1,
+    "templates": [
+        {
+            "id": "AUTO_C04_w750",
+            "class": "C04",
+            "targetWidth": 750,
+            "path": "templates/runtime\\auto_w750\\AUTO_C04_w750.json",
+            "generatedAt": "2026-02-06T11:53:41"
+        },
+        {
+            "id": "AUTO_C05_w750",
+            "class": "C05",
+            "targetWidth": 750,
+            "path": "templates/runtime\\auto_w750\\AUTO_C05_w750.json",
+            "generatedAt": "2026-02-06T11:53:41"
+        },
+        {
+            "id": "AUTO_C06_w750",
+            "class": "C06",
+            "targetWidth": 750,
+            "path": "templates/runtime\\auto_w750\\AUTO_C06_w750.json",
+            "generatedAt": "2026-02-06T11:53:41"
+        },
+        {
+            "id": "AUTO_C01_w750",
+            "class": "C01",
+            "targetWidth": 750,
+            "path": "templates/runtime\\auto_w750\\AUTO_C01_w750.json",
+            "generatedAt": "2026-02-06T11:53:41"
+        },
+        {
+            "id": "AUTO_C02_w750",
+            "class": "C02",
+            "targetWidth": 750,
+            "path": "templates/runtime\\auto_w750\\AUTO_C02_w750.json",
+            "generatedAt": "2026-02-06T11:53:41"
+        },
+        {
+            "id": "AUTO_C03_w750",
+            "class": "C03",
+            "targetWidth": 750,
+            "path": "templates/runtime\\auto_w750\\AUTO_C03_w750.json",
+            "generatedAt": "2026-02-06T11:53:41"
+        },
+        {
+            "id": "AUTO_C10_w750",
+            "class": "C10",
+            "targetWidth": 750,
+            "path": "templates/runtime\\auto_w750\\AUTO_C10_w750.json",
+            "generatedAt": "2026-02-06T11:53:41"
+        },
+        {
+            "id": "AUTO_C11_w750",
+            "class": "C11",
+            "targetWidth": 750,
+            "path": "templates/runtime\\auto_w750\\AUTO_C11_w750.json",
+            "generatedAt": "2026-02-06T11:53:41"
+        },
+        {
+            "id": "AUTO_C12_w750",
+            "class": "C12",
+            "targetWidth": 750,
+            "path": "templates/runtime\\auto_w750\\AUTO_C12_w750.json",
+            "generatedAt": "2026-02-06T11:53:41"
+        },
+        {
+            "id": "AUTO_C07_w750",
+            "class": "C07",
+            "targetWidth": 750,
+            "path": "templates/runtime\\auto_w750\\AUTO_C07_w750.json",
+            "generatedAt": "2026-02-06T11:53:41"
+        },
+        {
+            "id": "AUTO_C08_w750",
+            "class": "C08",
+            "targetWidth": 750,
+            "path": "templates/runtime\\auto_w750\\AUTO_C08_w750.json",
+            "generatedAt": "2026-02-06T11:53:41"
+        },
+        {
+            "id": "AUTO_C09_w750",
+            "class": "C09",
+            "targetWidth": 750,
+            "path": "templates/runtime\\auto_w750\\AUTO_C09_w750.json",
+            "generatedAt": "2026-02-06T11:53:41"
+        },
+        {
+            "id": "AUTO_C04_w1000",
+            "class": "C04",
+            "targetWidth": 1000,
+            "path": "templates/runtime\\auto_w1000\\AUTO_C04_w1000.json",
+            "generatedAt": "2026-02-06T11:53:40"
+        },
+        {
+            "id": "AUTO_C05_w1000",
+            "class": "C05",
+            "targetWidth": 1000,
+            "path": "templates/runtime\\auto_w1000\\AUTO_C05_w1000.json",
+            "generatedAt": "2026-02-06T11:53:40"
+        },
+        {
+            "id": "AUTO_C06_w1000",
+            "class": "C06",
+            "targetWidth": 1000,
+            "path": "templates/runtime\\auto_w1000\\AUTO_C06_w1000.json",
+            "generatedAt": "2026-02-06T11:53:40"
+        },
+        {
+            "id": "AUTO_C01_w1000",
+            "class": "C01",
+            "targetWidth": 1000,
+            "path": "templates/runtime\\auto_w1000\\AUTO_C01_w1000.json",
+            "generatedAt": "2026-02-06T11:53:40"
+        },
+        {
+            "id": "AUTO_C02_w1000",
+            "class": "C02",
+            "targetWidth": 1000,
+            "path": "templates/runtime\\auto_w1000\\AUTO_C02_w1000.json",
+            "generatedAt": "2026-02-06T11:53:40"
+        },
+        {
+            "id": "AUTO_C03_w1000",
+            "class": "C03",
+            "targetWidth": 1000,
+            "path": "templates/runtime\\auto_w1000\\AUTO_C03_w1000.json",
+            "generatedAt": "2026-02-06T11:53:40"
+        },
+        {
+            "id": "AUTO_C10_w1000",
+            "class": "C10",
+            "targetWidth": 1000,
+            "path": "templates/runtime\\auto_w1000\\AUTO_C10_w1000.json",
+            "generatedAt": "2026-02-06T11:53:40"
+        },
+        {
+            "id": "AUTO_C11_w1000",
+            "class": "C11",
+            "targetWidth": 1000,
+            "path": "templates/runtime\\auto_w1000\\AUTO_C11_w1000.json",
+            "generatedAt": "2026-02-06T11:53:40"
+        },
+        {
+            "id": "AUTO_C12_w1000",
+            "class": "C12",
+            "targetWidth": 1000,
+            "path": "templates/runtime\\auto_w1000\\AUTO_C12_w1000.json",
+            "generatedAt": "2026-02-06T11:53:40"
+        },
+        {
+            "id": "AUTO_C07_w1000",
+            "class": "C07",
+            "targetWidth": 1000,
+            "path": "templates/runtime\\auto_w1000\\AUTO_C07_w1000.json",
+            "generatedAt": "2026-02-06T11:53:40"
+        },
+        {
+            "id": "AUTO_C08_w1000",
+            "class": "C08",
+            "targetWidth": 1000,
+            "path": "templates/runtime\\auto_w1000\\AUTO_C08_w1000.json",
+            "generatedAt": "2026-02-06T11:53:40"
+        },
+        {
+            "id": "AUTO_C09_w1000",
+            "class": "C09",
+            "targetWidth": 1000,
+            "path": "templates/runtime\\auto_w1000\\AUTO_C09_w1000.json",
+            "generatedAt": "2026-02-06T11:53:40"
+        }
+    ],
+    "classes": {
+        "C01": [
+            "AUTO_C01_w750",
+            "AUTO_C01_w1000"
+        ],
+        "C02": [
+            "AUTO_C02_w750",
+            "AUTO_C02_w1000"
+        ],
+        "C03": [
+            "AUTO_C03_w750",
+            "AUTO_C03_w1000"
+        ],
+        "C04": [
+            "AUTO_C04_w750",
+            "AUTO_C04_w1000"
+        ],
+        "C05": [
+            "AUTO_C05_w750",
+            "AUTO_C05_w1000"
+        ],
+        "C06": [
+            "AUTO_C06_w750",
+            "AUTO_C06_w1000"
+        ],
+        "C07": [
+            "AUTO_C07_w750",
+            "AUTO_C07_w1000"
+        ],
+        "C08": [
+            "AUTO_C08_w750",
+            "AUTO_C08_w1000"
+        ],
+        "C09": [
+            "AUTO_C09_w750",
+            "AUTO_C09_w1000"
+        ],
+        "C10": [
+            "AUTO_C10_w750",
+            "AUTO_C10_w1000"
+        ],
+        "C11": [
+            "AUTO_C11_w750",
+            "AUTO_C11_w1000"
+        ],
+        "C12": [
+            "AUTO_C12_w750",
+            "AUTO_C12_w1000"
+        ]
+    }
+}

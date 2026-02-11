@@ -1,0 +1,568 @@
+﻿{
+    "targetWidth":  750,
+    "createdAt":  "2026-02-06T11:53:41",
+    "hammingThreshold":  10,
+    "topK":  12,
+    "clusters":  [
+                     {
+                         "class":  "C01",
+                         "repHash":  "ffffe9c1c1f9ffff",
+                         "count":  2,
+                         "representative":  {
+                                                "refId":  "1",
+                                                "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w750\\1\\2_w750_sec012.jpg",
+                                                "file":  "2_w750_sec012.jpg"
+                                            }
+                     },
+                     {
+                         "class":  "C02",
+                         "repHash":  "ffffcfe7e7e3e300",
+                         "count":  2,
+                         "representative":  {
+                                                "refId":  "1",
+                                                "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w750\\1\\2_w750_sec001.jpg",
+                                                "file":  "2_w750_sec001.jpg"
+                                            }
+                     },
+                     {
+                         "class":  "C03",
+                         "repHash":  "fffffff1c1c1c1f9",
+                         "count":  2,
+                         "representative":  {
+                                                "refId":  "3 (2)",
+                                                "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w750\\3 (2)\\3 (2)_w750_sec002.jpg",
+                                                "file":  "3 (2)_w750_sec002.jpg"
+                                            }
+                     },
+                     {
+                         "class":  "C04",
+                         "repHash":  "0046df8fffffdfdd",
+                         "count":  1,
+                         "representative":  {
+                                                "refId":  "5",
+                                                "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w750\\5\\4_w750_sec002.jpg",
+                                                "file":  "4_w750_sec002.jpg"
+                                            }
+                     },
+                     {
+                         "class":  "C05",
+                         "repHash":  "0f5fdfff1fe480db",
+                         "count":  1,
+                         "representative":  {
+                                                "refId":  "5",
+                                                "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w750\\5\\3 (2)_w750_sec002.jpg",
+                                                "file":  "3 (2)_w750_sec002.jpg"
+                                            }
+                     },
+                     {
+                         "class":  "C06",
+                         "repHash":  "417f41414141417f",
+                         "count":  1,
+                         "representative":  {
+                                                "refId":  "5",
+                                                "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w750\\5\\4_w750_sec003.jpg",
+                                                "file":  "4_w750_sec003.jpg"
+                                            }
+                     },
+                     {
+                         "class":  "C07",
+                         "repHash":  "ffffc1df9fd9df00",
+                         "count":  1,
+                         "representative":  {
+                                                "refId":  "5",
+                                                "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w750\\5\\5_w750_sec001.jpg",
+                                                "file":  "5_w750_sec001.jpg"
+                                            }
+                     },
+                     {
+                         "class":  "C08",
+                         "repHash":  "ffffe3ff41010173",
+                         "count":  1,
+                         "representative":  {
+                                                "refId":  "5",
+                                                "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w750\\5\\4_w750_sec001.jpg",
+                                                "file":  "4_w750_sec001.jpg"
+                                            }
+                     },
+                     {
+                         "class":  "C09",
+                         "repHash":  "ffffe3eff9d10018",
+                         "count":  1,
+                         "representative":  {
+                                                "refId":  "5",
+                                                "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w750\\5\\1 (2)_w750_sec001.jpg",
+                                                "file":  "1 (2)_w750_sec001.jpg"
+                                            }
+                     },
+                     {
+                         "class":  "C10",
+                         "repHash":  "e3ffffc0c080e1e7",
+                         "count":  1,
+                         "representative":  {
+                                                "refId":  "3 (2)",
+                                                "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w750\\3 (2)\\3 (2)_w750_sec003.jpg",
+                                                "file":  "3 (2)_w750_sec003.jpg"
+                                            }
+                     },
+                     {
+                         "class":  "C11",
+                         "repHash":  "fff7f1c0f0f1c1f1",
+                         "count":  1,
+                         "representative":  {
+                                                "refId":  "makez",
+                                                "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w750\\makez\\3_w750_sec004.jpg",
+                                                "file":  "3_w750_sec004.jpg"
+                                            }
+                     },
+                     {
+                         "class":  "C12",
+                         "repHash":  "df4f00007f6b0000",
+                         "count":  1,
+                         "representative":  {
+                                                "refId":  "5",
+                                                "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w750\\5\\1 (2)_w750_sec002.jpg",
+                                                "file":  "1 (2)_w750_sec002.jpg"
+                                            }
+                     },
+                     {
+                         "class":  "OTHER",
+                         "repHash":  "ffffe34140c0f87f",
+                         "count":  1,
+                         "representative":  {
+                                                "refId":  "5",
+                                                "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w750\\5\\3 (2)_w750_sec001.jpg",
+                                                "file":  "3 (2)_w750_sec001.jpg"
+                                            }
+                     },
+                     {
+                         "class":  "OTHER",
+                         "repHash":  "072787070f0f9dfd",
+                         "count":  1,
+                         "representative":  {
+                                                "refId":  "5",
+                                                "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w750\\5\\2 (2)_w750_sec002.jpg",
+                                                "file":  "2 (2)_w750_sec002.jpg"
+                                            }
+                     },
+                     {
+                         "class":  "OTHER",
+                         "repHash":  "ffffc9c5d3f70101",
+                         "count":  1,
+                         "representative":  {
+                                                "refId":  "5",
+                                                "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w750\\5\\2 (2)_w750_sec001.jpg",
+                                                "file":  "2 (2)_w750_sec001.jpg"
+                                            }
+                     },
+                     {
+                         "class":  "OTHER",
+                         "repHash":  "530f1f77777f7f7f",
+                         "count":  1,
+                         "representative":  {
+                                                "refId":  "5",
+                                                "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w750\\5\\5_w750_sec002.jpg",
+                                                "file":  "5_w750_sec002.jpg"
+                                            }
+                     },
+                     {
+                         "class":  "OTHER",
+                         "repHash":  "e3ffff8080ffe380",
+                         "count":  1,
+                         "representative":  {
+                                                "refId":  "makez",
+                                                "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w750\\makez\\2_w750_sec005.jpg",
+                                                "file":  "2_w750_sec005.jpg"
+                                            }
+                     },
+                     {
+                         "class":  "OTHER",
+                         "repHash":  "017ff1e1c7c1ffff",
+                         "count":  1,
+                         "representative":  {
+                                                "refId":  "makez",
+                                                "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w750\\makez\\2_w750_sec004.jpg",
+                                                "file":  "2_w750_sec004.jpg"
+                                            }
+                     },
+                     {
+                         "class":  "OTHER",
+                         "repHash":  "80e7c7ffe3e3ddff",
+                         "count":  1,
+                         "representative":  {
+                                                "refId":  "makez",
+                                                "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w750\\makez\\2_w750_sec003.jpg",
+                                                "file":  "2_w750_sec003.jpg"
+                                            }
+                     },
+                     {
+                         "class":  "OTHER",
+                         "repHash":  "ffff430101c1c1ff",
+                         "count":  1,
+                         "representative":  {
+                                                "refId":  "makez",
+                                                "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w750\\makez\\3_w750_sec003.jpg",
+                                                "file":  "3_w750_sec003.jpg"
+                                            }
+                     },
+                     {
+                         "class":  "OTHER",
+                         "repHash":  "08000808fbffffff",
+                         "count":  1,
+                         "representative":  {
+                                                "refId":  "makez",
+                                                "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w750\\makez\\3_w750_sec002.jpg",
+                                                "file":  "3_w750_sec002.jpg"
+                                            }
+                     },
+                     {
+                         "class":  "OTHER",
+                         "repHash":  "cbe800003cffe3cf",
+                         "count":  1,
+                         "representative":  {
+                                                "refId":  "makez",
+                                                "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w750\\makez\\3_w750_sec001.jpg",
+                                                "file":  "3_w750_sec001.jpg"
+                                            }
+                     },
+                     {
+                         "class":  "OTHER",
+                         "repHash":  "80c5c1ffe3ffc080",
+                         "count":  1,
+                         "representative":  {
+                                                "refId":  "makez",
+                                                "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w750\\makez\\2_w750_sec002.jpg",
+                                                "file":  "2_w750_sec002.jpg"
+                                            }
+                     },
+                     {
+                         "class":  "OTHER",
+                         "repHash":  "4040007fe1e3ffff",
+                         "count":  1,
+                         "representative":  {
+                                                "refId":  "makez",
+                                                "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w750\\makez\\1_w750_sec002.jpg",
+                                                "file":  "1_w750_sec002.jpg"
+                                            }
+                     },
+                     {
+                         "class":  "OTHER",
+                         "repHash":  "ffffc180ff00014f",
+                         "count":  1,
+                         "representative":  {
+                                                "refId":  "makez",
+                                                "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w750\\makez\\1_w750_sec001.jpg",
+                                                "file":  "1_w750_sec001.jpg"
+                                            }
+                     },
+                     {
+                         "class":  "OTHER",
+                         "repHash":  "7b7f7f7f7f7f0000",
+                         "count":  1,
+                         "representative":  {
+                                                "refId":  "5",
+                                                "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w750\\5\\5_w750_sec003.jpg",
+                                                "file":  "5_w750_sec003.jpg"
+                                            }
+                     },
+                     {
+                         "class":  "OTHER",
+                         "repHash":  "cf4f05091898fcfe",
+                         "count":  1,
+                         "representative":  {
+                                                "refId":  "makez",
+                                                "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w750\\makez\\1_w750_sec005.jpg",
+                                                "file":  "1_w750_sec005.jpg"
+                                            }
+                     },
+                     {
+                         "class":  "OTHER",
+                         "repHash":  "0d810200ffffc1ff",
+                         "count":  1,
+                         "representative":  {
+                                                "refId":  "makez",
+                                                "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w750\\makez\\1_w750_sec004.jpg",
+                                                "file":  "1_w750_sec004.jpg"
+                                            }
+                     },
+                     {
+                         "class":  "OTHER",
+                         "repHash":  "e3e7c7ffffc18100",
+                         "count":  1,
+                         "representative":  {
+                                                "refId":  "makez",
+                                                "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w750\\makez\\1_w750_sec003.jpg",
+                                                "file":  "1_w750_sec003.jpg"
+                                            }
+                     },
+                     {
+                         "class":  "OTHER",
+                         "repHash":  "0d6d8c088c8d0fdf",
+                         "count":  1,
+                         "representative":  {
+                                                "refId":  "1",
+                                                "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w750\\1\\1_w750_sec010.jpg",
+                                                "file":  "1_w750_sec010.jpg"
+                                            }
+                     },
+                     {
+                         "class":  "OTHER",
+                         "repHash":  "c1c1c1c1f7e7e3df",
+                         "count":  1,
+                         "representative":  {
+                                                "refId":  "1",
+                                                "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w750\\1\\1_w750_sec009.jpg",
+                                                "file":  "1_w750_sec009.jpg"
+                                            }
+                     },
+                     {
+                         "class":  "OTHER",
+                         "repHash":  "00000000007fffff",
+                         "count":  1,
+                         "representative":  {
+                                                "refId":  "1",
+                                                "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w750\\1\\1_w750_sec008.jpg",
+                                                "file":  "1_w750_sec008.jpg"
+                                            }
+                     },
+                     {
+                         "class":  "OTHER",
+                         "repHash":  "ffffffc1e7e70000",
+                         "count":  1,
+                         "representative":  {
+                                                "refId":  "1",
+                                                "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w750\\1\\2_w750_sec004.jpg",
+                                                "file":  "2_w750_sec004.jpg"
+                                            }
+                     },
+                     {
+                         "class":  "OTHER",
+                         "repHash":  "e3f3ff00007f6f6f",
+                         "count":  1,
+                         "representative":  {
+                                                "refId":  "1",
+                                                "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w750\\1\\2_w750_sec003.jpg",
+                                                "file":  "2_w750_sec003.jpg"
+                                            }
+                     },
+                     {
+                         "class":  "OTHER",
+                         "repHash":  "e3ffdfc0e1f3e3ff",
+                         "count":  1,
+                         "representative":  {
+                                                "refId":  "1",
+                                                "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w750\\1\\2_w750_sec002.jpg",
+                                                "file":  "2_w750_sec002.jpg"
+                                            }
+                     },
+                     {
+                         "class":  "OTHER",
+                         "repHash":  "000000007f7b717f",
+                         "count":  1,
+                         "representative":  {
+                                                "refId":  "1",
+                                                "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w750\\1\\1_w750_sec007.jpg",
+                                                "file":  "1_w750_sec007.jpg"
+                                            }
+                     },
+                     {
+                         "class":  "OTHER",
+                         "repHash":  "0000787f7f7f0000",
+                         "count":  1,
+                         "representative":  {
+                                                "refId":  "1",
+                                                "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w750\\1\\1_w750_sec003.jpg",
+                                                "file":  "1_w750_sec003.jpg"
+                                            }
+                     },
+                     {
+                         "class":  "OTHER",
+                         "repHash":  "77777f00001c7f7f",
+                         "count":  1,
+                         "representative":  {
+                                                "refId":  "1",
+                                                "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w750\\1\\1_w750_sec002.jpg",
+                                                "file":  "1_w750_sec002.jpg"
+                                            }
+                     },
+                     {
+                         "class":  "OTHER",
+                         "repHash":  "00087f7f00307a7f",
+                         "count":  1,
+                         "representative":  {
+                                                "refId":  "1",
+                                                "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w750\\1\\1_w750_sec001.jpg",
+                                                "file":  "1_w750_sec001.jpg"
+                                            }
+                     },
+                     {
+                         "class":  "OTHER",
+                         "repHash":  "c1e9f7dfffff0000",
+                         "count":  1,
+                         "representative":  {
+                                                "refId":  "1",
+                                                "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w750\\1\\1_w750_sec006.jpg",
+                                                "file":  "1_w750_sec006.jpg"
+                                            }
+                     },
+                     {
+                         "class":  "OTHER",
+                         "repHash":  "0000ffffffefcfe9",
+                         "count":  1,
+                         "representative":  {
+                                                "refId":  "1",
+                                                "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w750\\1\\1_w750_sec005.jpg",
+                                                "file":  "1_w750_sec005.jpg"
+                                            }
+                     },
+                     {
+                         "class":  "OTHER",
+                         "repHash":  "7f7f7f3a0000003c",
+                         "count":  1,
+                         "representative":  {
+                                                "refId":  "1",
+                                                "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w750\\1\\1_w750_sec004.jpg",
+                                                "file":  "1_w750_sec004.jpg"
+                                            }
+                     },
+                     {
+                         "class":  "OTHER",
+                         "repHash":  "20220022202600ff",
+                         "count":  1,
+                         "representative":  {
+                                                "refId":  "1",
+                                                "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w750\\1\\2_w750_sec005.jpg",
+                                                "file":  "2_w750_sec005.jpg"
+                                            }
+                     },
+                     {
+                         "class":  "OTHER",
+                         "repHash":  "01d1c0ffffc10141",
+                         "count":  1,
+                         "representative":  {
+                                                "refId":  "3 (2)",
+                                                "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w750\\3 (2)\\1 (2)_w750_sec003.jpg",
+                                                "file":  "1 (2)_w750_sec003.jpg"
+                                            }
+                     },
+                     {
+                         "class":  "OTHER",
+                         "repHash":  "0000c1ffffc3c13f",
+                         "count":  1,
+                         "representative":  {
+                                                "refId":  "3 (2)",
+                                                "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w750\\3 (2)\\1 (2)_w750_sec002.jpg",
+                                                "file":  "1 (2)_w750_sec002.jpg"
+                                            }
+                     },
+                     {
+                         "class":  "OTHER",
+                         "repHash":  "ffff8787c1ff0000",
+                         "count":  1,
+                         "representative":  {
+                                                "refId":  "3 (2)",
+                                                "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w750\\3 (2)\\1 (2)_w750_sec001.jpg",
+                                                "file":  "1 (2)_w750_sec001.jpg"
+                                            }
+                     },
+                     {
+                         "class":  "OTHER",
+                         "repHash":  "f9f880fcffc3c1ff",
+                         "count":  1,
+                         "representative":  {
+                                                "refId":  "3 (2)",
+                                                "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w750\\3 (2)\\3 (2)_w750_sec001.jpg",
+                                                "file":  "3 (2)_w750_sec001.jpg"
+                                            }
+                     },
+                     {
+                         "class":  "OTHER",
+                         "repHash":  "ffc0c080c0fceffd",
+                         "count":  1,
+                         "representative":  {
+                                                "refId":  "3 (2)",
+                                                "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w750\\3 (2)\\2 (2)_w750_sec002.jpg",
+                                                "file":  "2 (2)_w750_sec002.jpg"
+                                            }
+                     },
+                     {
+                         "class":  "OTHER",
+                         "repHash":  "ffffc15f03013fef",
+                         "count":  1,
+                         "representative":  {
+                                                "refId":  "3 (2)",
+                                                "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w750\\3 (2)\\2 (2)_w750_sec001.jpg",
+                                                "file":  "2 (2)_w750_sec001.jpg"
+                                            }
+                     },
+                     {
+                         "class":  "OTHER",
+                         "repHash":  "e1ffffc1c1570147",
+                         "count":  1,
+                         "representative":  {
+                                                "refId":  "1",
+                                                "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w750\\1\\2_w750_sec013.jpg",
+                                                "file":  "2_w750_sec013.jpg"
+                                            }
+                     },
+                     {
+                         "class":  "OTHER",
+                         "repHash":  "f3ffffc1898989ff",
+                         "count":  1,
+                         "representative":  {
+                                                "refId":  "1",
+                                                "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w750\\1\\2_w750_sec008.jpg",
+                                                "file":  "2_w750_sec008.jpg"
+                                            }
+                     },
+                     {
+                         "class":  "OTHER",
+                         "repHash":  "f9e1c1c3cfffffff",
+                         "count":  1,
+                         "representative":  {
+                                                "refId":  "1",
+                                                "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w750\\1\\2_w750_sec007.jpg",
+                                                "file":  "2_w750_sec007.jpg"
+                                            }
+                     },
+                     {
+                         "class":  "OTHER",
+                         "repHash":  "e3c1c1fff9ffc3ff",
+                         "count":  1,
+                         "representative":  {
+                                                "refId":  "1",
+                                                "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w750\\1\\2_w750_sec006.jpg",
+                                                "file":  "2_w750_sec006.jpg"
+                                            }
+                     },
+                     {
+                         "class":  "OTHER",
+                         "repHash":  "0000ffffff000000",
+                         "count":  1,
+                         "representative":  {
+                                                "refId":  "1",
+                                                "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w750\\1\\2_w750_sec011.jpg",
+                                                "file":  "2_w750_sec011.jpg"
+                                            }
+                     },
+                     {
+                         "class":  "OTHER",
+                         "repHash":  "3d331c3e002a222a",
+                         "count":  1,
+                         "representative":  {
+                                                "refId":  "1",
+                                                "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w750\\1\\2_w750_sec010.jpg",
+                                                "file":  "2_w750_sec010.jpg"
+                                            }
+                     },
+                     {
+                         "class":  "OTHER",
+                         "repHash":  "ff007e000000107f",
+                         "count":  1,
+                         "representative":  {
+                                                "refId":  "1",
+                                                "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w750\\1\\2_w750_sec009.jpg",
+                                                "file":  "2_w750_sec009.jpg"
+                                            }
+                     }
+                 ]
+}

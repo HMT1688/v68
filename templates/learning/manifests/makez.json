@@ -1,0 +1,79 @@
+﻿{
+    "refId":  "makez",
+    "createdAt":  "2026-02-06T11:36:01",
+    "targetWidths":  [
+                         1000,
+                         750
+                     ],
+    "sources":  [
+                    {
+                        "source":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\raw_refs\\makez\\1.png",
+                        "normalized":  {
+                                           "1000":  "templates\\\\learning\\\\normalized_w1000\\\\makez\\1_w1000.jpg",
+                                           "750":  "templates\\\\learning\\\\normalized_w750\\\\makez\\1_w750.jpg"
+                                       },
+                        "sections":  {
+                                         "1000":  [
+                                                      "templates\\\\learning\\\\sections_w1000\\\\makez\\1_w1000_sec001.jpg",
+                                                      "templates\\\\learning\\\\sections_w1000\\\\makez\\1_w1000_sec002.jpg",
+                                                      "templates\\\\learning\\\\sections_w1000\\\\makez\\1_w1000_sec003.jpg",
+                                                      "templates\\\\learning\\\\sections_w1000\\\\makez\\1_w1000_sec004.jpg",
+                                                      "templates\\\\learning\\\\sections_w1000\\\\makez\\1_w1000_sec005.jpg"
+                                                  ],
+                                         "750":  [
+                                                     "templates\\\\learning\\\\sections_w750\\\\makez\\1_w750_sec001.jpg",
+                                                     "templates\\\\learning\\\\sections_w750\\\\makez\\1_w750_sec002.jpg",
+                                                     "templates\\\\learning\\\\sections_w750\\\\makez\\1_w750_sec003.jpg",
+                                                     "templates\\\\learning\\\\sections_w750\\\\makez\\1_w750_sec004.jpg",
+                                                     "templates\\\\learning\\\\sections_w750\\\\makez\\1_w750_sec005.jpg"
+                                                 ]
+                                     }
+                    },
+                    {
+                        "source":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\raw_refs\\makez\\2.png",
+                        "normalized":  {
+                                           "1000":  "templates\\\\learning\\\\normalized_w1000\\\\makez\\2_w1000.jpg",
+                                           "750":  "templates\\\\learning\\\\normalized_w750\\\\makez\\2_w750.jpg"
+                                       },
+                        "sections":  {
+                                         "1000":  [
+                                                      "templates\\\\learning\\\\sections_w1000\\\\makez\\2_w1000_sec001.jpg",
+                                                      "templates\\\\learning\\\\sections_w1000\\\\makez\\2_w1000_sec002.jpg",
+                                                      "templates\\\\learning\\\\sections_w1000\\\\makez\\2_w1000_sec003.jpg",
+                                                      "templates\\\\learning\\\\sections_w1000\\\\makez\\2_w1000_sec004.jpg",
+                                                      "templates\\\\learning\\\\sections_w1000\\\\makez\\2_w1000_sec005.jpg"
+                                                  ],
+                                         "750":  [
+                                                     "templates\\\\learning\\\\sections_w750\\\\makez\\2_w750_sec001.jpg",
+                                                     "templates\\\\learning\\\\sections_w750\\\\makez\\2_w750_sec002.jpg",
+                                                     "templates\\\\learning\\\\sections_w750\\\\makez\\2_w750_sec003.jpg",
+                                                     "templates\\\\learning\\\\sections_w750\\\\makez\\2_w750_sec004.jpg",
+                                                     "templates\\\\learning\\\\sections_w750\\\\makez\\2_w750_sec005.jpg"
+                                                 ]
+                                     }
+                    },
+                    {
+                        "source":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\raw_refs\\makez\\3.png",
+                        "normalized":  {
+                                           "1000":  "templates\\\\learning\\\\normalized_w1000\\\\makez\\3_w1000.jpg",
+                                           "750":  "templates\\\\learning\\\\normalized_w750\\\\makez\\3_w750.jpg"
+                                       },
+                        "sections":  {
+                                         "1000":  [
+                                                      "templates\\\\learning\\\\sections_w1000\\\\makez\\3_w1000_sec001.jpg",
+                                                      "templates\\\\learning\\\\sections_w1000\\\\makez\\3_w1000_sec002.jpg",
+                                                      "templates\\\\learning\\\\sections_w1000\\\\makez\\3_w1000_sec003.jpg",
+                                                      "templates\\\\learning\\\\sections_w1000\\\\makez\\3_w1000_sec004.jpg",
+                                                      "templates\\\\learning\\\\sections_w1000\\\\makez\\3_w1000_sec005.jpg"
+                                                  ],
+                                         "750":  [
+                                                     "templates\\\\learning\\\\sections_w750\\\\makez\\3_w750_sec001.jpg",
+                                                     "templates\\\\learning\\\\sections_w750\\\\makez\\3_w750_sec002.jpg",
+                                                     "templates\\\\learning\\\\sections_w750\\\\makez\\3_w750_sec003.jpg",
+                                                     "templates\\\\learning\\\\sections_w750\\\\makez\\3_w750_sec004.jpg",
+                                                     "templates\\\\learning\\\\sections_w750\\\\makez\\3_w750_sec005.jpg"
+                                                 ]
+                                     }
+                    }
+                ]
+}

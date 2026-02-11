@@ -1,0 +1,62 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+# local artifacts
+redux_result_*.jpg
+architecture_config.zip
+verify_fal_seq.cjs
+localhost.har
+archive/
+
+# secrets / keys
+src/env.ts
+gen-lang-client-*.json
+hmt-main-server-*.json
+*.json.bak
+secrets/
+.env
+.env.*
+*.pem
+*.p12
+
+# build/cache
+node_modules/
+dist/
+build/
+coverage/
+.vite/
+.cache/
+.turbo/
+
+# Large Archive Files
+*.zip
+*.rar
+*.7z
+*.tar.gz
+
+# OS/Temp files
+ersPCDownloadsv68 v.20*
+localhost.har
+tsc_output.txt
+typecheck_error.log

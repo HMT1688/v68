@@ -1,0 +1,42 @@
+{
+  "project_name": "V68 Studio - Detail Page Generator",
+  "configuration_mode": "HYBRID_PIPELINE",
+  "last_updated": "2026-01-30",
+  "description": "Optimized architecture combining Google AI Studio (Intelligence) and Vertex AI (Production) to bypass region limitations while maximizing quality.",
+  
+  "architecture": {
+    "intelligence_layer": {
+      "role": "Sensing (Analysis) & Brain (Planning)",
+      "models": [
+        "gemini-3-flash-preview",
+        "gemini-3-pro-preview"
+      ],
+      "platform": "Google AI Studio",
+      "authentication": "User API Key (Browser LocalStorage)",
+      "reasoning": "Gemini 3 models are currently most stable on AI Studio. Bypasses Vertex AI 'us-central1' 404 errors for preview models."
+    },
+    "production_layer": {
+      "role": "Factory (Image Generation)",
+      "models": [
+        "imagen-product-recontext-preview-06-30 (ID Preserve)",
+        "imagen-3.0-generate-002 (Main)",
+        "imagen-4.0-ultra-generate-001 (High-Res/Creative)"
+      ],
+      "platform": "Google Vertex AI (Enterprise)",
+      "authentication": "Service Account Token (start.bat proxy)",
+      "reasoning": "Requires enterprise-grade infrastructure for heavy image processing and access to specialized ID-Preserve models."
+    }
+  },
+
+  "operational_guide": {
+    "startup_sequence": [
+      "1. Run 'start.bat' to initialize Vertex AI proxy.",
+      "2. Open Browser (localhost:5173).",
+      "3. Enter 'Google AI Studio API Key' in the login modal."
+    ],
+    "troubleshooting": {
+      "analysis_stuck": "Check API Key validity.",
+      "image_generation_failed": "Check if 'start.bat' is running and token is active."
+    }
+  }
+}

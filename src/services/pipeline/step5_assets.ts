@@ -1,0 +1,296 @@
+// services/pipeline/step5_assets.ts
+import type { AssetMetadata, OverlayTextFacts, MasterEmbedding, MasterCut, MasterQualityReport } from "../../types";
+import { compareImageMetrics } from "../../utils/imageCompare";
+import type { MasterRefinement } from "./step4_factory";
+import { createImageEmbedding, cosineSimilarity } from "../../utils/imageEmbedding";
+import * as fal from "@fal-ai/serverless-client"; // URL upload
+import { evaluateMasterQualityKpi } from "../../utils/masterQualityKpi";
+
+export interface MasterBundle {
+    sourceIndex: number;
+    packshotWhite: string;
+    alpha: string;
+    embed: MasterEmbedding | string;
+    similarityToPrimary: number;
+    embeddingSimilarityToPrimary?: number;
+    qualityScore: number;
+    validated: boolean;
+}
+
+export interface AssetPool {
+    cleaned: string[];      // Assets with text removed (Basic clean)
+    master: MasterBundle;
+    primaryAnchor: string;
+    primaryAnchorQualityScore: number; // [NEW] Quality score of the anchor (restored)
+    sameProduct: string[];
+    rejected: string[];
+    salvationCandidates?: string[]; // [V68] AI Generated Candidates
+    masterKpi?: MasterQualityReport | null;
+
+    // Legacy groups
+    cutout: string[];
+    variations: string[];
+    regenerated: string[];
+    outpainted: string[];
+    original: string[];
+
+    textData: {
+        consolidatedSpecs: string[];
+        productName: string;
+        keywords: string[];
+        rawOverlayFacts: OverlayTextFacts[];
+    };
+}
+
+/**
+ * Step 5: ASSET POOL - 정제된 자원 저장소
+ * Error Rate Goal: 0% (Pure logic)
+ */
+export const createAssetPool = async (
+    originalAssets: { dataUri: string; meta: any }[],
+    sensingMetadata: AssetMetadata[],
+    refinedAssets: string[], // Factory Output
+    masterCandidate?: MasterRefinement,
+    masterCuts?: MasterCut[] // [NEW] From Step 2
+): Promise<AssetPool> => {
+    const getSimThresholdByViewType = (viewType?: string): number => {
+        const vt = (viewType || "").toLowerCase();
+        if (vt.includes("lifestyle") || vt.includes("wearing") || vt.includes("use")) return 0.75;
+        return 0.85;
+    };
+
+    // 1. Initial Filtering (Clean vs Dirty)
+    const cleanedAssets: string[] = [];
+    const infoGraphics: string[] = [];
+    const candidateMap = new Map<string, { url: string; viewType: string; sourceIndex: number }>();
+
+    const registerCandidate = (url: string | undefined, meta: AssetMetadata, sourceIndex: number) => {
+        if (!url) return;
+        if (!candidateMap.has(url)) {
+            candidateMap.set(url, { url, viewType: meta.viewType || "front", sourceIndex });
+        }
+    };
+
+    sensingMetadata.forEach((meta, idx) => {
+        const originalUrl = originalAssets[idx]?.dataUri;
+        const refinedUrl = refinedAssets[idx];
+
+        // "Dirty" condition (Text, Chinese, InfoGraphic)
+        const isDirty = meta.issues.hasChineseText ||
+            meta.viewType === "info_graphic" ||
+            (meta.overlayTextFacts?.detectedText?.length || 0) > 20 ||
+            meta.issues.hasWatermark;
+
+        if (isDirty) {
+            infoGraphics.push(originalUrl);
+        } else {
+            // Track B: Candidate for Product Pool
+            if (refinedUrl) {
+                cleanedAssets.push(refinedUrl);
+                registerCandidate(refinedUrl, meta, idx);
+            }
+
+            // Also keep clean originals as candidates for "sameProduct" check
+            if (meta.qualityScore >= 60 && originalUrl) {
+                registerCandidate(originalUrl, meta, idx);
+            }
+        }
+    });
+
+    // 2. Identify Primary Anchor
+    // Priority: 
+    // 0. Dual-Master Extraction (Step 2) - Highest Priority
+    // 1. First refined asset (usually from Index 0 or best quality)
+    // 2. First clean original
+    // 3. Fallback to first original
+
+    let primaryAnchor = "";
+    let primaryAlpha = "";
+    let primarySourceIndex = 0;
+
+    const hasMasterCandidate =
+        !!masterCandidate?.packshotWhite &&
+        !!masterCandidate?.alpha &&
+        (masterCandidate?.validated ?? true);
+
+    if (hasMasterCandidate) {
+        // [V68 Fix] Priority 1: Step4 Final Master (validated by factory gate)
+        primaryAnchor = masterCandidate!.packshotWhite;
+        primaryAlpha = masterCandidate!.alpha;
+        primarySourceIndex = masterCandidate!.sourceIndex ?? 0;
+        console.log(`[AssetPool] 🏆 Using Factory Master Anchor: index=${primarySourceIndex}`);
+    } else if (masterCuts && masterCuts.length > 0 && masterCuts[0].previewUrl) {
+        // [Fallback] Step2 Dual-Master result
+        const best = masterCuts[0];
+        primaryAnchor = best.previewUrl; // White BG URL
+        primaryAlpha = best.url;         // Transparent URL
+        primarySourceIndex = best.originalIndex;
+        console.log(`[AssetPool] 🏆 Using Sensing Master Anchor: index=${primarySourceIndex}`);
+    } else {
+        // [Legacy] Last-resort fallback
+        primaryAnchor = cleanedAssets[0] || originalAssets[0]?.dataUri || "";
+        primaryAlpha = "";
+        primarySourceIndex = 0;
+    }
+
+    // [V68] Safety Guard: Ensure primaryAnchor is URL, not data:
+    if (primaryAnchor.startsWith("data:")) {
+        console.warn("[AssetPool] ⚠️ primaryAnchor is data: URI. Uploading to FAL...");
+        try {
+            const { requireFalClient } = await import("../core/falClient");
+            requireFalClient(); // Ensure FAL client is ready
+            const res = await fetch(primaryAnchor);
+            const blob = await res.blob();
+            primaryAnchor = await fal.storage.upload(blob);
+            console.log(`[AssetPool] ✅ Anchor uploaded: ${primaryAnchor.slice(0, 50)}...`);
+        } catch (e) {
+            console.error("[AssetPool] ❌ Anchor upload failed. Pipeline may fail.", e);
+        }
+    }
+    if (primaryAlpha.startsWith("data:")) {
+        try {
+            const res = await fetch(primaryAlpha);
+            const blob = await res.blob();
+            primaryAlpha = await fal.storage.upload(blob);
+        } catch (e) {
+            console.warn("[AssetPool] Alpha upload failed, clearing alpha (strict mode).", e);
+            primaryAlpha = "";
+        }
+    }
+    console.log(`[AssetPool] 🔒 Final Anchor: ${primaryAnchor.startsWith("https") ? "URL ✓" : "⚠️ NOT URL"}`);
+
+    const primaryEmbed = masterCandidate?.embed || `master_${primarySourceIndex}`;
+    const primaryEmbedVector =
+        typeof primaryEmbed === "string"
+            ? null
+            : primaryEmbed.vector;
+
+    // 3. Similarity Gate (The 3-Lock)
+    // Filter everything against Primary Anchor
+    const sameProductPool: string[] = [];
+    const rejectedPool: string[] = [];
+
+    // Include master/anchor as mandatory candidate
+    candidateMap.set(primaryAnchor, { url: primaryAnchor, viewType: "front", sourceIndex: primarySourceIndex });
+    const candidates = Array.from(candidateMap.values());
+
+    console.log(`[AssetPool] 🔒 Running Similarity Gate on ${candidates.length} candidates...`);
+
+    // We can run this in parallel
+    const simChecks = candidates.map(async (candidate) => {
+        if (candidate.url === primaryAnchor) {
+            return { url: candidate.url, allowed: true, score: 1.0, threshold: 0 };
+        }
+        try {
+            const threshold = getSimThresholdByViewType(candidate.viewType);
+            const res = await compareImageMetrics(primaryAnchor, candidate.url);
+            let embedSim = 0;
+            if (primaryEmbedVector?.length) {
+                const candidateEmbedding = await createImageEmbedding(candidate.url);
+                embedSim = cosineSimilarity(primaryEmbedVector, candidateEmbedding.vector);
+            }
+            const finalSim = Math.max(res.similarity, embedSim);
+            const allowed = finalSim >= threshold;
+            return { url: candidate.url, allowed, score: finalSim, threshold, pixelSim: res.similarity, embedSim };
+        } catch (e) {
+            console.warn("[AssetPool] Sim check failed", e);
+            return { url: candidate.url, allowed: false, score: 0, threshold: 1, pixelSim: 0, embedSim: 0 };
+        }
+    });
+
+    const results = await Promise.all(simChecks);
+
+    results.forEach(r => {
+        if (r.allowed) {
+            sameProductPool.push(r.url);
+        } else {
+            rejectedPool.push(r.url);
+        }
+        console.log(`[AssetPool] sim=${r.score.toFixed(3)} (px=${r.pixelSim?.toFixed?.(3) ?? "0.000"}, emb=${r.embedSim?.toFixed?.(3) ?? "0.000"}) threshold=${r.threshold.toFixed(2)} -> ${r.allowed ? "ALLOW" : "REJECT"}`);
+    });
+
+    // Ensure Anchor is in sameProductPool
+    if (!sameProductPool.includes(primaryAnchor)) {
+        sameProductPool.unshift(primaryAnchor);
+    }
+
+    // [V68] Expose Salvation Candidates to the main pool
+    if (masterCandidate?.candidates) {
+        masterCandidate.candidates.forEach(c => {
+            if (!sameProductPool.includes(c)) sameProductPool.push(c);
+        });
+    }
+
+    console.log(`[AssetPool] 🔒 Gate Result: Anchor=${primaryAnchor.slice(0, 30)}..., Same=${sameProductPool.length}, Rejected=${rejectedPool.length}`);
+
+
+    // Find quality score for the primary anchor
+    const anchorIndex = Number.isFinite(primarySourceIndex) ? primarySourceIndex : 0;
+    const primaryAnchorQualityScore = masterCandidate?.qualityScore || sensingMetadata[anchorIndex]?.qualityScore || 50;
+
+    // 4. Construct Pool
+    const pool: AssetPool = {
+        cleaned: cleanedAssets,
+        master: {
+            sourceIndex: primarySourceIndex,
+            packshotWhite: primaryAnchor,
+            alpha: primaryAlpha,
+            embed: primaryEmbed,
+            similarityToPrimary: masterCandidate?.similarity || 1,
+            embeddingSimilarityToPrimary: masterCandidate?.embeddingSimilarity,
+            qualityScore: primaryAnchorQualityScore,
+            validated: masterCandidate?.validated ?? true,
+        },
+        primaryAnchor,
+        primaryAnchorQualityScore,
+        masterKpi: null,
+        sameProduct: sameProductPool,
+        rejected: rejectedPool,
+        salvationCandidates: masterCandidate?.candidates || [],
+
+        cutout: cleanedAssets,
+        variations: [],
+        regenerated: [],
+        outpainted: [],
+        original: originalAssets.map(a => a.dataUri),
+        textData: {
+            consolidatedSpecs: [],
+            productName: "",
+            keywords: [],
+            rawOverlayFacts: [],
+        }
+    };
+
+    // 5. Text Data Collection
+    const allSpecs = new Set<string>();
+    sensingMetadata.forEach(meta => {
+        meta.overlayTextFacts?.normalizedFactsKo?.forEach(fact => allSpecs.add(fact));
+        if (meta.overlayTextFacts) pool.textData.rawOverlayFacts.push(meta.overlayTextFacts);
+    });
+
+    pool.textData.consolidatedSpecs = Array.from(allSpecs);
+
+    // 6. Master KPI Auto Measurement (v1)
+    try {
+        const referenceUrl =
+            masterCandidate?.primaryUrl ||
+            originalAssets[primarySourceIndex]?.dataUri ||
+            "";
+        pool.masterKpi = await evaluateMasterQualityKpi({
+            referenceUrl,
+            packshotWhiteUrl: primaryAnchor,
+            alphaUrl: primaryAlpha,
+            similarityHint: masterCandidate?.similarity,
+            embeddingSimilarityHint: masterCandidate?.embeddingSimilarity,
+        });
+        if (pool.masterKpi) {
+            console.log(
+                `[AssetPool][MasterKPI] score=${pool.masterKpi.masterScore.toFixed(1)} pass95=${pool.masterKpi.pass95} sim=${pool.masterKpi.similarity.toFixed(1)} ocr=${pool.masterKpi.ocrClean.toFixed(1)} alpha=${pool.masterKpi.alphaCoverage.toFixed(1)} edge=${pool.masterKpi.edgeQuality.toFixed(1)}`
+            );
+        }
+    } catch (e) {
+        console.warn("[AssetPool] master KPI evaluation failed", e);
+    }
+
+    return pool;
+};

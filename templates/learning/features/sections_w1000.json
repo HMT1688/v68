@@ -1,0 +1,774 @@
+﻿{
+    "targetWidth":  1000,
+    "createdAt":  "2026-02-06T11:53:40",
+    "count":  59,
+    "items":  [
+                  {
+                      "refId":  "1",
+                      "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w1000\\1\\1_w1000_sec001.jpg",
+                      "file":  "1_w1000_sec001.jpg",
+                      "targetWidth":  1000,
+                      "features":  {
+                                       "width":  1000,
+                                       "height":  1400,
+                                       "meanLuma":  0.1687,
+                                       "edgeDensity":  0.0709,
+                                       "aHash":  "00087f7f00307a7f"
+                                   }
+                  },
+                  {
+                      "refId":  "1",
+                      "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w1000\\1\\1_w1000_sec002.jpg",
+                      "file":  "1_w1000_sec002.jpg",
+                      "targetWidth":  1000,
+                      "features":  {
+                                       "width":  1000,
+                                       "height":  1400,
+                                       "meanLuma":  0.5125,
+                                       "edgeDensity":  0.057,
+                                       "aHash":  "77777f00001c7f7f"
+                                   }
+                  },
+                  {
+                      "refId":  "1",
+                      "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w1000\\1\\1_w1000_sec003.jpg",
+                      "file":  "1_w1000_sec003.jpg",
+                      "targetWidth":  1000,
+                      "features":  {
+                                       "width":  1000,
+                                       "height":  1400,
+                                       "meanLuma":  0.3136,
+                                       "edgeDensity":  0.0632,
+                                       "aHash":  "0000787f7f7f0000"
+                                   }
+                  },
+                  {
+                      "refId":  "1",
+                      "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w1000\\1\\1_w1000_sec004.jpg",
+                      "file":  "1_w1000_sec004.jpg",
+                      "targetWidth":  1000,
+                      "features":  {
+                                       "width":  1000,
+                                       "height":  1400,
+                                       "meanLuma":  0.3701,
+                                       "edgeDensity":  0.0589,
+                                       "aHash":  "7f7f7f3a0000003c"
+                                   }
+                  },
+                  {
+                      "refId":  "1",
+                      "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w1000\\1\\1_w1000_sec005.jpg",
+                      "file":  "1_w1000_sec005.jpg",
+                      "targetWidth":  1000,
+                      "features":  {
+                                       "width":  1000,
+                                       "height":  1400,
+                                       "meanLuma":  0.6044,
+                                       "edgeDensity":  0.0415,
+                                       "aHash":  "0000ffffffefcfe9"
+                                   }
+                  },
+                  {
+                      "refId":  "1",
+                      "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w1000\\1\\1_w1000_sec006.jpg",
+                      "file":  "1_w1000_sec006.jpg",
+                      "targetWidth":  1000,
+                      "features":  {
+                                       "width":  1000,
+                                       "height":  1400,
+                                       "meanLuma":  0.591,
+                                       "edgeDensity":  0.0639,
+                                       "aHash":  "c1e9f7dfffff0000"
+                                   }
+                  },
+                  {
+                      "refId":  "1",
+                      "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w1000\\1\\1_w1000_sec007.jpg",
+                      "file":  "1_w1000_sec007.jpg",
+                      "targetWidth":  1000,
+                      "features":  {
+                                       "width":  1000,
+                                       "height":  1400,
+                                       "meanLuma":  0.2908,
+                                       "edgeDensity":  0.0545,
+                                       "aHash":  "000000007f7b717f"
+                                   }
+                  },
+                  {
+                      "refId":  "1",
+                      "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w1000\\1\\1_w1000_sec008.jpg",
+                      "file":  "1_w1000_sec008.jpg",
+                      "targetWidth":  1000,
+                      "features":  {
+                                       "width":  1000,
+                                       "height":  1400,
+                                       "meanLuma":  0.3548,
+                                       "edgeDensity":  0.0402,
+                                       "aHash":  "00000000007fffff"
+                                   }
+                  },
+                  {
+                      "refId":  "1",
+                      "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w1000\\1\\1_w1000_sec009.jpg",
+                      "file":  "1_w1000_sec009.jpg",
+                      "targetWidth":  1000,
+                      "features":  {
+                                       "width":  1000,
+                                       "height":  1400,
+                                       "meanLuma":  0.8592,
+                                       "edgeDensity":  0.0456,
+                                       "aHash":  "c1c1c1c1f7e7e3df"
+                                   }
+                  },
+                  {
+                      "refId":  "1",
+                      "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w1000\\1\\1_w1000_sec010.jpg",
+                      "file":  "1_w1000_sec010.jpg",
+                      "targetWidth":  1000,
+                      "features":  {
+                                       "width":  1000,
+                                       "height":  342,
+                                       "meanLuma":  0.5511,
+                                       "edgeDensity":  0.0724,
+                                       "aHash":  "0d6d8c088c8d0fdf"
+                                   }
+                  },
+                  {
+                      "refId":  "1",
+                      "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w1000\\1\\2_w1000_sec001.jpg",
+                      "file":  "2_w1000_sec001.jpg",
+                      "targetWidth":  1000,
+                      "features":  {
+                                       "width":  1000,
+                                       "height":  1400,
+                                       "meanLuma":  0.8513,
+                                       "edgeDensity":  0.0394,
+                                       "aHash":  "ffffcfe7e7e3e300"
+                                   }
+                  },
+                  {
+                      "refId":  "1",
+                      "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w1000\\1\\2_w1000_sec002.jpg",
+                      "file":  "2_w1000_sec002.jpg",
+                      "targetWidth":  1000,
+                      "features":  {
+                                       "width":  1000,
+                                       "height":  1400,
+                                       "meanLuma":  0.8864,
+                                       "edgeDensity":  0.0369,
+                                       "aHash":  "e3ffdfc0e1fbebff"
+                                   }
+                  },
+                  {
+                      "refId":  "1",
+                      "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w1000\\1\\2_w1000_sec003.jpg",
+                      "file":  "2_w1000_sec003.jpg",
+                      "targetWidth":  1000,
+                      "features":  {
+                                       "width":  1000,
+                                       "height":  1400,
+                                       "meanLuma":  0.6333,
+                                       "edgeDensity":  0.069,
+                                       "aHash":  "e3f3ff00007f6f6f"
+                                   }
+                  },
+                  {
+                      "refId":  "1",
+                      "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w1000\\1\\2_w1000_sec004.jpg",
+                      "file":  "2_w1000_sec004.jpg",
+                      "targetWidth":  1000,
+                      "features":  {
+                                       "width":  1000,
+                                       "height":  1400,
+                                       "meanLuma":  0.4928,
+                                       "edgeDensity":  0.0542,
+                                       "aHash":  "ffffffc1e7e70000"
+                                   }
+                  },
+                  {
+                      "refId":  "1",
+                      "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w1000\\1\\2_w1000_sec005.jpg",
+                      "file":  "2_w1000_sec005.jpg",
+                      "targetWidth":  1000,
+                      "features":  {
+                                       "width":  1000,
+                                       "height":  1400,
+                                       "meanLuma":  0.2278,
+                                       "edgeDensity":  0.0401,
+                                       "aHash":  "22220026203600ff"
+                                   }
+                  },
+                  {
+                      "refId":  "1",
+                      "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w1000\\1\\2_w1000_sec006.jpg",
+                      "file":  "2_w1000_sec006.jpg",
+                      "targetWidth":  1000,
+                      "features":  {
+                                       "width":  1000,
+                                       "height":  1400,
+                                       "meanLuma":  0.8925,
+                                       "edgeDensity":  0.0445,
+                                       "aHash":  "e3c1c1fff9ffc3ff"
+                                   }
+                  },
+                  {
+                      "refId":  "1",
+                      "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w1000\\1\\2_w1000_sec007.jpg",
+                      "file":  "2_w1000_sec007.jpg",
+                      "targetWidth":  1000,
+                      "features":  {
+                                       "width":  1000,
+                                       "height":  1400,
+                                       "meanLuma":  0.8243,
+                                       "edgeDensity":  0.0445,
+                                       "aHash":  "f9e1c1c3cfffffff"
+                                   }
+                  },
+                  {
+                      "refId":  "1",
+                      "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w1000\\1\\2_w1000_sec008.jpg",
+                      "file":  "2_w1000_sec008.jpg",
+                      "targetWidth":  1000,
+                      "features":  {
+                                       "width":  1000,
+                                       "height":  1400,
+                                       "meanLuma":  0.9099,
+                                       "edgeDensity":  0.0395,
+                                       "aHash":  "f3ffffc1c98989ff"
+                                   }
+                  },
+                  {
+                      "refId":  "1",
+                      "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w1000\\1\\2_w1000_sec009.jpg",
+                      "file":  "2_w1000_sec009.jpg",
+                      "targetWidth":  1000,
+                      "features":  {
+                                       "width":  1000,
+                                       "height":  1400,
+                                       "meanLuma":  0.2097,
+                                       "edgeDensity":  0.0609,
+                                       "aHash":  "ff007e000000107f"
+                                   }
+                  },
+                  {
+                      "refId":  "1",
+                      "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w1000\\1\\2_w1000_sec010.jpg",
+                      "file":  "2_w1000_sec010.jpg",
+                      "targetWidth":  1000,
+                      "features":  {
+                                       "width":  1000,
+                                       "height":  1400,
+                                       "meanLuma":  0.1913,
+                                       "edgeDensity":  0.0499,
+                                       "aHash":  "3d33143e002a202a"
+                                   }
+                  },
+                  {
+                      "refId":  "1",
+                      "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w1000\\1\\2_w1000_sec011.jpg",
+                      "file":  "2_w1000_sec011.jpg",
+                      "targetWidth":  1000,
+                      "features":  {
+                                       "width":  1000,
+                                       "height":  1400,
+                                       "meanLuma":  0.5019,
+                                       "edgeDensity":  0.0537,
+                                       "aHash":  "0000ffffff000000"
+                                   }
+                  },
+                  {
+                      "refId":  "1",
+                      "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w1000\\1\\2_w1000_sec012.jpg",
+                      "file":  "2_w1000_sec012.jpg",
+                      "targetWidth":  1000,
+                      "features":  {
+                                       "width":  1000,
+                                       "height":  1400,
+                                       "meanLuma":  0.9079,
+                                       "edgeDensity":  0.0339,
+                                       "aHash":  "ffffe9c1c1f9ffff"
+                                   }
+                  },
+                  {
+                      "refId":  "1",
+                      "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w1000\\1\\2_w1000_sec013.jpg",
+                      "file":  "2_w1000_sec013.jpg",
+                      "targetWidth":  1000,
+                      "features":  {
+                                       "width":  1000,
+                                       "height":  844,
+                                       "meanLuma":  0.9294,
+                                       "edgeDensity":  0.0328,
+                                       "aHash":  "e1ffffc1c1570147"
+                                   }
+                  },
+                  {
+                      "refId":  "3 (2)",
+                      "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w1000\\3 (2)\\1 (2)_w1000_sec001.jpg",
+                      "file":  "1 (2)_w1000_sec001.jpg",
+                      "targetWidth":  1000,
+                      "features":  {
+                                       "width":  1000,
+                                       "height":  1400,
+                                       "meanLuma":  0.8121,
+                                       "edgeDensity":  0.0491,
+                                       "aHash":  "ffff8787c1ff0000"
+                                   }
+                  },
+                  {
+                      "refId":  "3 (2)",
+                      "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w1000\\3 (2)\\1 (2)_w1000_sec002.jpg",
+                      "file":  "1 (2)_w1000_sec002.jpg",
+                      "targetWidth":  1000,
+                      "features":  {
+                                       "width":  1000,
+                                       "height":  1400,
+                                       "meanLuma":  0.8312,
+                                       "edgeDensity":  0.0314,
+                                       "aHash":  "0000c1ffffc3c13f"
+                                   }
+                  },
+                  {
+                      "refId":  "3 (2)",
+                      "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w1000\\3 (2)\\1 (2)_w1000_sec003.jpg",
+                      "file":  "1 (2)_w1000_sec003.jpg",
+                      "targetWidth":  1000,
+                      "features":  {
+                                       "width":  1000,
+                                       "height":  1324,
+                                       "meanLuma":  0.814,
+                                       "edgeDensity":  0.0389,
+                                       "aHash":  "01d1c0ffffc10141"
+                                   }
+                  },
+                  {
+                      "refId":  "3 (2)",
+                      "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w1000\\3 (2)\\2 (2)_w1000_sec001.jpg",
+                      "file":  "2 (2)_w1000_sec001.jpg",
+                      "targetWidth":  1000,
+                      "features":  {
+                                       "width":  1000,
+                                       "height":  1400,
+                                       "meanLuma":  0.849,
+                                       "edgeDensity":  0.0352,
+                                       "aHash":  "ffffc15f03013fef"
+                                   }
+                  },
+                  {
+                      "refId":  "3 (2)",
+                      "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w1000\\3 (2)\\2 (2)_w1000_sec002.jpg",
+                      "file":  "2 (2)_w1000_sec002.jpg",
+                      "targetWidth":  1000,
+                      "features":  {
+                                       "width":  1000,
+                                       "height":  1100,
+                                       "meanLuma":  0.7919,
+                                       "edgeDensity":  0.0281,
+                                       "aHash":  "ffc0c080c0fceffd"
+                                   }
+                  },
+                  {
+                      "refId":  "3 (2)",
+                      "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w1000\\3 (2)\\3 (2)_w1000_sec001.jpg",
+                      "file":  "3 (2)_w1000_sec001.jpg",
+                      "targetWidth":  1000,
+                      "features":  {
+                                       "width":  1000,
+                                       "height":  1400,
+                                       "meanLuma":  0.8478,
+                                       "edgeDensity":  0.0472,
+                                       "aHash":  "f9f880fcffc3c1ff"
+                                   }
+                  },
+                  {
+                      "refId":  "3 (2)",
+                      "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w1000\\3 (2)\\3 (2)_w1000_sec002.jpg",
+                      "file":  "3 (2)_w1000_sec002.jpg",
+                      "targetWidth":  1000,
+                      "features":  {
+                                       "width":  1000,
+                                       "height":  1400,
+                                       "meanLuma":  0.8554,
+                                       "edgeDensity":  0.0174,
+                                       "aHash":  "fffffff1c1c1c1f9"
+                                   }
+                  },
+                  {
+                      "refId":  "3 (2)",
+                      "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w1000\\3 (2)\\3 (2)_w1000_sec003.jpg",
+                      "file":  "3 (2)_w1000_sec003.jpg",
+                      "targetWidth":  1000,
+                      "features":  {
+                                       "width":  1000,
+                                       "height":  1324,
+                                       "meanLuma":  0.7913,
+                                       "edgeDensity":  0.0405,
+                                       "aHash":  "e3ffffc0c080e1e7"
+                                   }
+                  },
+                  {
+                      "refId":  "5",
+                      "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w1000\\5\\1 (2)_w1000_sec001.jpg",
+                      "file":  "1 (2)_w1000_sec001.jpg",
+                      "targetWidth":  1000,
+                      "features":  {
+                                       "width":  1000,
+                                       "height":  1400,
+                                       "meanLuma":  0.7919,
+                                       "edgeDensity":  0.0462,
+                                       "aHash":  "ffffe3eff9d10018"
+                                   }
+                  },
+                  {
+                      "refId":  "5",
+                      "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w1000\\5\\1 (2)_w1000_sec002.jpg",
+                      "file":  "1 (2)_w1000_sec002.jpg",
+                      "targetWidth":  1000,
+                      "features":  {
+                                       "width":  1000,
+                                       "height":  910,
+                                       "meanLuma":  0.6295,
+                                       "edgeDensity":  0.0318,
+                                       "aHash":  "df4f00007f6b0000"
+                                   }
+                  },
+                  {
+                      "refId":  "5",
+                      "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w1000\\5\\2 (2)_w1000_sec001.jpg",
+                      "file":  "2 (2)_w1000_sec001.jpg",
+                      "targetWidth":  1000,
+                      "features":  {
+                                       "width":  1000,
+                                       "height":  1400,
+                                       "meanLuma":  0.7933,
+                                       "edgeDensity":  0.0495,
+                                       "aHash":  "ffffc9c5d3f70101"
+                                   }
+                  },
+                  {
+                      "refId":  "5",
+                      "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w1000\\5\\2 (2)_w1000_sec002.jpg",
+                      "file":  "2 (2)_w1000_sec002.jpg",
+                      "targetWidth":  1000,
+                      "features":  {
+                                       "width":  1000,
+                                       "height":  179,
+                                       "meanLuma":  0.5971,
+                                       "edgeDensity":  0.0783,
+                                       "aHash":  "072787070f0f9dfd"
+                                   }
+                  },
+                  {
+                      "refId":  "5",
+                      "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w1000\\5\\3 (2)_w1000_sec001.jpg",
+                      "file":  "3 (2)_w1000_sec001.jpg",
+                      "targetWidth":  1000,
+                      "features":  {
+                                       "width":  1000,
+                                       "height":  1400,
+                                       "meanLuma":  0.9043,
+                                       "edgeDensity":  0.0278,
+                                       "aHash":  "ffffe34140c0f87f"
+                                   }
+                  },
+                  {
+                      "refId":  "5",
+                      "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w1000\\5\\3 (2)_w1000_sec002.jpg",
+                      "file":  "3 (2)_w1000_sec002.jpg",
+                      "targetWidth":  1000,
+                      "features":  {
+                                       "width":  1000,
+                                       "height":  1400,
+                                       "meanLuma":  0.902,
+                                       "edgeDensity":  0.0376,
+                                       "aHash":  "0f5fdfff1fe480db"
+                                   }
+                  },
+                  {
+                      "refId":  "5",
+                      "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w1000\\5\\3 (2)_w1000_sec003.jpg",
+                      "file":  "3 (2)_w1000_sec003.jpg",
+                      "targetWidth":  1000,
+                      "features":  {
+                                       "width":  1000,
+                                       "height":  623,
+                                       "meanLuma":  0.8146,
+                                       "edgeDensity":  0.0478,
+                                       "aHash":  "df9ffb8180d9ffff"
+                                   }
+                  },
+                  {
+                      "refId":  "5",
+                      "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w1000\\5\\4_w1000_sec001.jpg",
+                      "file":  "4_w1000_sec001.jpg",
+                      "targetWidth":  1000,
+                      "features":  {
+                                       "width":  1000,
+                                       "height":  1400,
+                                       "meanLuma":  0.9094,
+                                       "edgeDensity":  0.0299,
+                                       "aHash":  "ffffe3ff41010173"
+                                   }
+                  },
+                  {
+                      "refId":  "5",
+                      "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w1000\\5\\4_w1000_sec002.jpg",
+                      "file":  "4_w1000_sec002.jpg",
+                      "targetWidth":  1000,
+                      "features":  {
+                                       "width":  1000,
+                                       "height":  1400,
+                                       "meanLuma":  0.9465,
+                                       "edgeDensity":  0.0243,
+                                       "aHash":  "0246df8fffffdfdd"
+                                   }
+                  },
+                  {
+                      "refId":  "5",
+                      "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w1000\\5\\4_w1000_sec003.jpg",
+                      "file":  "4_w1000_sec003.jpg",
+                      "targetWidth":  1000,
+                      "features":  {
+                                       "width":  1000,
+                                       "height":  150,
+                                       "meanLuma":  0.9631,
+                                       "edgeDensity":  0.0046,
+                                       "aHash":  "417f41414141417f"
+                                   }
+                  },
+                  {
+                      "refId":  "5",
+                      "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w1000\\5\\5_w1000_sec001.jpg",
+                      "file":  "5_w1000_sec001.jpg",
+                      "targetWidth":  1000,
+                      "features":  {
+                                       "width":  1000,
+                                       "height":  1400,
+                                       "meanLuma":  0.9268,
+                                       "edgeDensity":  0.0284,
+                                       "aHash":  "ffffe1df9fd9df00"
+                                   }
+                  },
+                  {
+                      "refId":  "5",
+                      "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w1000\\5\\5_w1000_sec002.jpg",
+                      "file":  "5_w1000_sec002.jpg",
+                      "targetWidth":  1000,
+                      "features":  {
+                                       "width":  1000,
+                                       "height":  1400,
+                                       "meanLuma":  0.8788,
+                                       "edgeDensity":  0.0437,
+                                       "aHash":  "530f0f7f777f7f7f"
+                                   }
+                  },
+                  {
+                      "refId":  "5",
+                      "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w1000\\5\\5_w1000_sec003.jpg",
+                      "file":  "5_w1000_sec003.jpg",
+                      "targetWidth":  1000,
+                      "features":  {
+                                       "width":  1000,
+                                       "height":  1222,
+                                       "meanLuma":  0.818,
+                                       "edgeDensity":  0.0377,
+                                       "aHash":  "7b7f7f7f7f7f0000"
+                                   }
+                  },
+                  {
+                      "refId":  "makez",
+                      "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w1000\\makez\\1_w1000_sec001.jpg",
+                      "file":  "1_w1000_sec001.jpg",
+                      "targetWidth":  1000,
+                      "features":  {
+                                       "width":  1000,
+                                       "height":  1400,
+                                       "meanLuma":  0.8236,
+                                       "edgeDensity":  0.0405,
+                                       "aHash":  "ffffc180ff00014f"
+                                   }
+                  },
+                  {
+                      "refId":  "makez",
+                      "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w1000\\makez\\1_w1000_sec002.jpg",
+                      "file":  "1_w1000_sec002.jpg",
+                      "targetWidth":  1000,
+                      "features":  {
+                                       "width":  1000,
+                                       "height":  1400,
+                                       "meanLuma":  0.8796,
+                                       "edgeDensity":  0.0402,
+                                       "aHash":  "4040007fe1e3ffff"
+                                   }
+                  },
+                  {
+                      "refId":  "makez",
+                      "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w1000\\makez\\1_w1000_sec003.jpg",
+                      "file":  "1_w1000_sec003.jpg",
+                      "targetWidth":  1000,
+                      "features":  {
+                                       "width":  1000,
+                                       "height":  1400,
+                                       "meanLuma":  0.8646,
+                                       "edgeDensity":  0.0389,
+                                       "aHash":  "e3e7c7ffffc18100"
+                                   }
+                  },
+                  {
+                      "refId":  "makez",
+                      "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w1000\\makez\\1_w1000_sec004.jpg",
+                      "file":  "1_w1000_sec004.jpg",
+                      "targetWidth":  1000,
+                      "features":  {
+                                       "width":  1000,
+                                       "height":  1400,
+                                       "meanLuma":  0.7623,
+                                       "edgeDensity":  0.0575,
+                                       "aHash":  "0d810200fbffc1ff"
+                                   }
+                  },
+                  {
+                      "refId":  "makez",
+                      "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w1000\\makez\\1_w1000_sec005.jpg",
+                      "file":  "1_w1000_sec005.jpg",
+                      "targetWidth":  1000,
+                      "features":  {
+                                       "width":  1000,
+                                       "height":  650,
+                                       "meanLuma":  0.8156,
+                                       "edgeDensity":  0.0325,
+                                       "aHash":  "cf4f05091898fcfe"
+                                   }
+                  },
+                  {
+                      "refId":  "makez",
+                      "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w1000\\makez\\2_w1000_sec001.jpg",
+                      "file":  "2_w1000_sec001.jpg",
+                      "targetWidth":  1000,
+                      "features":  {
+                                       "width":  1000,
+                                       "height":  1400,
+                                       "meanLuma":  0.8818,
+                                       "edgeDensity":  0.0364,
+                                       "aHash":  "ffffffe3e3c1c781"
+                                   }
+                  },
+                  {
+                      "refId":  "makez",
+                      "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w1000\\makez\\2_w1000_sec002.jpg",
+                      "file":  "2_w1000_sec002.jpg",
+                      "targetWidth":  1000,
+                      "features":  {
+                                       "width":  1000,
+                                       "height":  1400,
+                                       "meanLuma":  0.7404,
+                                       "edgeDensity":  0.0596,
+                                       "aHash":  "80c5c1ffe3ffc080"
+                                   }
+                  },
+                  {
+                      "refId":  "makez",
+                      "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w1000\\makez\\2_w1000_sec003.jpg",
+                      "file":  "2_w1000_sec003.jpg",
+                      "targetWidth":  1000,
+                      "features":  {
+                                       "width":  1000,
+                                       "height":  1400,
+                                       "meanLuma":  0.8751,
+                                       "edgeDensity":  0.0489,
+                                       "aHash":  "80e7cfffe3e3ddff"
+                                   }
+                  },
+                  {
+                      "refId":  "makez",
+                      "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w1000\\makez\\2_w1000_sec004.jpg",
+                      "file":  "2_w1000_sec004.jpg",
+                      "targetWidth":  1000,
+                      "features":  {
+                                       "width":  1000,
+                                       "height":  1400,
+                                       "meanLuma":  0.9137,
+                                       "edgeDensity":  0.0248,
+                                       "aHash":  "017ff1e1c7c1ffff"
+                                   }
+                  },
+                  {
+                      "refId":  "makez",
+                      "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w1000\\makez\\2_w1000_sec005.jpg",
+                      "file":  "2_w1000_sec005.jpg",
+                      "targetWidth":  1000,
+                      "features":  {
+                                       "width":  1000,
+                                       "height":  650,
+                                       "meanLuma":  0.8179,
+                                       "edgeDensity":  0.0828,
+                                       "aHash":  "e3ffff8080ffe380"
+                                   }
+                  },
+                  {
+                      "refId":  "makez",
+                      "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w1000\\makez\\3_w1000_sec001.jpg",
+                      "file":  "3_w1000_sec001.jpg",
+                      "targetWidth":  1000,
+                      "features":  {
+                                       "width":  1000,
+                                       "height":  1400,
+                                       "meanLuma":  0.5691,
+                                       "edgeDensity":  0.1051,
+                                       "aHash":  "cbe800003cffe3cf"
+                                   }
+                  },
+                  {
+                      "refId":  "makez",
+                      "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w1000\\makez\\3_w1000_sec002.jpg",
+                      "file":  "3_w1000_sec002.jpg",
+                      "targetWidth":  1000,
+                      "features":  {
+                                       "width":  1000,
+                                       "height":  1400,
+                                       "meanLuma":  0.7421,
+                                       "edgeDensity":  0.0624,
+                                       "aHash":  "08000808fbffffff"
+                                   }
+                  },
+                  {
+                      "refId":  "makez",
+                      "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w1000\\makez\\3_w1000_sec003.jpg",
+                      "file":  "3_w1000_sec003.jpg",
+                      "targetWidth":  1000,
+                      "features":  {
+                                       "width":  1000,
+                                       "height":  1400,
+                                       "meanLuma":  0.8638,
+                                       "edgeDensity":  0.0371,
+                                       "aHash":  "ffffc30101c1c1ff"
+                                   }
+                  },
+                  {
+                      "refId":  "makez",
+                      "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w1000\\makez\\3_w1000_sec004.jpg",
+                      "file":  "3_w1000_sec004.jpg",
+                      "targetWidth":  1000,
+                      "features":  {
+                                       "width":  1000,
+                                       "height":  1400,
+                                       "meanLuma":  0.9145,
+                                       "edgeDensity":  0.0262,
+                                       "aHash":  "fff3f1c0f0f1c1f1"
+                                   }
+                  },
+                  {
+                      "refId":  "makez",
+                      "path":  "C:\\Users\\PC\\Downloads\\v68 v.20\\templates\\learning\\sections_w1000\\makez\\3_w1000_sec005.jpg",
+                      "file":  "3_w1000_sec005.jpg",
+                      "targetWidth":  1000,
+                      "features":  {
+                                       "width":  1000,
+                                       "height":  650,
+                                       "meanLuma":  0.9138,
+                                       "edgeDensity":  0.0207,
+                                       "aHash":  "fffff1f1c1c0f0f1"
+                                   }
+                  }
+              ]
+}

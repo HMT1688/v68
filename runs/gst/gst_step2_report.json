@@ -1,9 +1,9 @@
 {
-  "startedAt": 1770700064434,
-  "finishedAt": 1770700147332,
+  "startedAt": 1770823790414,
+  "finishedAt": 1770823874916,
   "inputCount": 3,
   "masterCutsCount": 2,
-  "detailCutsCount": 4,
+  "detailCutsCount": 2,
   "primeAssetIndices": [
     0,
     1
@@ -12,37 +12,29 @@
     "masterCuts": [
       {
         "originalIndex": 0,
-        "url": "https://v3b.fal.media/files/b/0a8ddfba/JxN9lHSPY6xA1686ofXDy.png",
-        "previewUrl": "https://v3b.fal.media/files/b/0a8ddfbb/raRgntTLilf735WWrEmjn_1770700108277.jpeg",
-        "sourcePreviewUrl": "https://v3b.fal.media/files/b/0a8ddfbb/b74luPDepWh0AXPlTGpCB_1770700109476.jpeg"
+        "sourceIndex": 0,
+        "url": "https://v3b.fal.media/files/b/0a8e100c/5JSDLeqY9_Fx1bqgJj1Ov_1770823803597.jpeg",
+        "previewUrl": "https://v3b.fal.media/files/b/0a8e100c/5JSDLeqY9_Fx1bqgJj1Ov_1770823803597.jpeg",
+        "sourcePreviewUrl": "https://v3b.fal.media/files/b/0a8e100c/5JSDLeqY9_Fx1bqgJj1Ov_1770823803597.jpeg"
       },
       {
         "originalIndex": 1,
-        "url": "https://v3b.fal.media/files/b/0a8ddfba/MrbvCZEx13OFg9R4ofb1a.png",
-        "previewUrl": "https://v3b.fal.media/files/b/0a8ddfba/TC2V-gVFgjO7NU1U5pzmQ_1770700107768.jpeg",
-        "sourcePreviewUrl": "https://v3b.fal.media/files/b/0a8ddfbb/9OgDbsMaZ5mbde_kJ9ptP_1770700108809.jpeg"
+        "sourceIndex": 1,
+        "url": "https://v3b.fal.media/files/b/0a8e100c/zSF_5fSg0ipDNIsKJjeol_1770823803591.jpeg",
+        "previewUrl": "https://v3b.fal.media/files/b/0a8e100c/zSF_5fSg0ipDNIsKJjeol_1770823803591.jpeg",
+        "sourcePreviewUrl": "https://v3b.fal.media/files/b/0a8e100c/zSF_5fSg0ipDNIsKJjeol_1770823803591.jpeg"
       }
     ],
     "detailCuts": [
       {
         "sourceIndex": 0,
-        "cutoutUrl": "https://v3b.fal.media/files/b/0a8ddfbb/kA5sYln4BWTcbnG-e_VPw.png",
-        "previewUrl": "https://v3b.fal.media/files/b/0a8ddfbb/Lnx1vGBWLhYfCpf2uDWSo_1770700114776.jpeg"
+        "cutoutUrl": "https://v3b.fal.media/files/b/0a8e1010/FLWUXGXsDQ8xhdNbZNYcI.png",
+        "previewUrl": "https://v3b.fal.media/files/b/0a8e1010/zQ_TWeRFHcZL7sSmlzdRr_1770823845246.jpeg"
       },
       {
         "sourceIndex": 1,
-        "cutoutUrl": "https://v3b.fal.media/files/b/0a8ddfbb/2priLy8W_-mn-ZgXUX9BF.png",
-        "previewUrl": "https://v3b.fal.media/files/b/0a8ddfbc/tVanMZMjrllZyEysAprY8_1770700118570.jpeg"
-      },
-      {
-        "sourceIndex": 2,
-        "cutoutUrl": "https://v3b.fal.media/files/b/0a8ddfbc/shZ-BYyRbOpENpb_Rk2A9.png",
-        "previewUrl": "https://v3b.fal.media/files/b/0a8ddfbc/e4nMMp28q1UWDp-_AhnPG_1770700122392.jpeg"
-      },
-      {
-        "sourceIndex": 3,
-        "cutoutUrl": "https://v3b.fal.media/files/b/0a8ddfbc/Sih3pQBS6gENnok6Xndgs.png",
-        "previewUrl": "https://v3b.fal.media/files/b/0a8ddfbc/icApoBxrtEpzBTWQk_MVG_1770700126406.jpeg"
+        "cutoutUrl": "https://v3b.fal.media/files/b/0a8e1011/WFt5hPkoYzmRfzMGZGtVr.png",
+        "previewUrl": "https://v3b.fal.media/files/b/0a8e1011/aIWYZ24vPTdsk9nhnhL7Q_1770823848994.jpeg"
       }
     ]
   },
@@ -53,27 +45,27 @@
       "hasPerson": false,
       "isProductDominant": true,
       "productBBox": {
-        "x": 272,
-        "y": 104,
-        "w": 445,
-        "h": 604
+        "x": 190,
+        "y": 100,
+        "w": 555,
+        "h": 650
       },
       "handBBox": null,
-      "confidence": 0.95
+      "confidence": 0.98
     },
     {
       "file": "2.jpg",
       "hasHand": false,
       "hasPerson": false,
-      "isProductDominant": true,
+      "isProductDominant": false,
       "productBBox": {
-        "x": 546,
-        "y": 620,
-        "w": 244,
-        "h": 248
+        "x": 12,
+        "y": 10,
+        "w": 129,
+        "h": 129
       },
       "handBBox": null,
-      "confidence": 0.98
+      "confidence": 0.95
     },
     {
       "file": "3.jpg",
@@ -81,10 +73,10 @@
       "hasPerson": false,
       "isProductDominant": true,
       "productBBox": {
-        "x": 511,
-        "y": 47,
-        "w": 279,
-        "h": 877
+        "x": 14,
+        "y": 0,
+        "w": 118,
+        "h": 141
       },
       "handBBox": null,
       "confidence": 0.98
@@ -94,10 +86,10 @@
       "hasPerson": false,
       "isProductDominant": true,
       "productBBox": {
-        "x": 608,
-        "y": 194,
-        "w": 182,
-        "h": 866
+        "x": 35,
+        "y": 193,
+        "w": 755,
+        "h": 867
       },
       "handBBox": null,
       "confidence": 0.95

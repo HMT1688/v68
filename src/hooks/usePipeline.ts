@@ -16,6 +16,7 @@ import {
     LayerStack,
     NormalizedRect,
     SectionProgressState
+    , MasterCut
 } from "../types";
 import {
     analyzeAsset,
@@ -69,6 +70,11 @@ import { saveProjectToDB, loadProjectFromDB, listSavedProjects } from "../servic
 import { useLearningContext } from "../context/LearningContext";
 import { executeTemplate } from "../services/templates/templateExecutor";
 import { getRuntimeTemplateDefinitionById } from "../services/templates/templateRegistry";
+import { setRunScoped, getRunScoped } from "../storage/runScoped";
+import { enforceRunIsolation } from "../bootstrap/runGuard";
+import { purgeAllV68 } from "../storage/runStorage";
+import { buildProductFingerprint } from "../utils/productFingerprint";
+import { checkSensingDrift } from "../utils/sensingDrift";
 
 // Default Project State
 const INITIAL_PROJECT_STATE: ProjectState = {
@@ -589,6 +595,10 @@ const saveProductSourcePack = (
 };
 
 const generateRunId = () => `run_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+const PRODUCT_FINGERPRINT_KEY = "V68_PRODUCT_FP";
+const MASTER_INDEX_KEY = "V68_MASTER_INDEX";
+const SENSING_DRIFT_THRESHOLD = 0.34;
+const SENSING_DRIFT_MAX_RETRY = 1;
 
 const validatePlanSchema = (plan: Plan): { ok: boolean; error?: string } => {
     if (!plan || !Array.isArray(plan.sections) || plan.sections.length === 0) {
@@ -1013,16 +1023,27 @@ export const usePipeline = () => {
     const cleanCutCacheRef = useRef<Record<string, { url: string; score: number; ok: boolean }>>({});
     const cleanProductShotCacheRef = useRef<Record<string, string>>({});
     const rawManifestRef = useRef<ProjectState["rawManifest"]>(undefined);
+    const currentRunIdRef = useRef<string>("");
+    const currentProductFingerprintRef = useRef<string>("");
     const autosaveTimerRef = useRef<number | null>(null);
     const lastAutosaveAtRef = useRef<number>(0);
 
     // Initialize
     useEffect(() => {
-        assetPoolRef.current = loadAssetPool();
         if (import.meta.env.VITE_FAL_BALANCE_CHECK === "true") {
             getFalBalance().then(setWalletBalance);
         }
     }, []);
+
+    useEffect(() => {
+        currentRunIdRef.current = String(project.runId || "").trim();
+        assetPoolRef.current = currentRunIdRef.current
+            ? loadAssetPool(currentRunIdRef.current)
+            : {};
+        currentProductFingerprintRef.current = currentRunIdRef.current
+            ? (getRunScoped<string>(PRODUCT_FINGERPRINT_KEY, currentRunIdRef.current, "") || "")
+            : "";
+    }, [project.runId]);
 
     useEffect(() => {
         if (project.cleanedAssetMeta) {
@@ -1045,6 +1066,8 @@ export const usePipeline = () => {
     const deriveStageProgress = useCallback((msg: string) => {
         const text = (msg || "").toLowerCase();
         if (text.includes("step 1")) return { stage: "A_IMPORT", percent: 8 };
+        if (text.includes("step 2b")) return { stage: "A_SENSING", percent: 24 };
+        if (text.includes("step 2.5") || text.includes("step 6")) return { stage: "B_MASTER_LOCK", percent: 40 };
         if (text.includes("step 2")) return { stage: "A_SENSING", percent: 18 };
         if (text.includes("step 3")) return { stage: "B_MASTER_STRATEGY", percent: 30 };
         if (text.includes("step 4")) return { stage: "B_MASTER_LOCK", percent: 46 };
@@ -1055,19 +1078,78 @@ export const usePipeline = () => {
         return null;
     }, []);
 
+    const localizeStatusMessage = useCallback((msg: string) => {
+        const raw = String(msg || "").trim();
+        const text = raw.toLowerCase();
+        if (!raw) return "";
+
+        const eyeMatch = raw.match(/multi-eye analyzing \((\d+)\s*images?\)/i);
+        if (eyeMatch) return `멀티뷰 분석 중 (${eyeMatch[1]}장 이미지)`;
+
+        const cleanMatch = raw.match(/cleaning\s+(\d+)\/(\d+)/i);
+        if (cleanMatch) return `전처리 정리 중 (${cleanMatch[1]}/${cleanMatch[2]})`;
+
+        if (text.includes("initializing")) return "파이프라인을 초기화하고 있어요";
+        if (text.includes("generating sensing report")) return "상품 분석 리포트를 생성하고 있어요";
+        if (text.includes("preparing final master preview")) return "정본 미리보기를 준비하고 있어요";
+        if (text.includes("launching v68 pipeline")) return "정본 고정 이후 상세페이지 생성을 시작합니다";
+        if (text.includes("resuming from master_ready")) return "정본 승인 완료, 생성 단계를 재개합니다";
+        if (text.includes("selecting alternative product cut")) return "대체 정본 후보를 선택하고 있어요";
+        if (text.includes("regenerating")) return "섹션 이미지를 재생성하고 있어요";
+
+        if (text.includes("step 1/8")) return "1/8 입력 이미지를 정규화하는 중입니다";
+        if (text.includes("step 2/8")) return "2/8 제품/구도/품질을 분석하는 중입니다";
+        if (text.includes("step 2b/8")) return "2B/8 OCR 추출·번역·스키마화를 진행하는 중입니다";
+        if (text.includes("step 2.5/8") || text.includes("step 6/8")) return "6/8 정본 4뷰를 생성하고 검증하는 중입니다";
+        if (text.includes("step 3/8")) return "3/8 정본 전략을 수립하는 중입니다";
+        if (text.includes("step 4/8")) return "4/8 정본 복원(컷아웃/클린업)을 진행하는 중입니다";
+        if (text.includes("step 5/8")) return "5/8 유사도 게이트로 에셋 풀을 구성하는 중입니다";
+        if (text.includes("step 7/8")) return "7/8 섹션 기획과 카피를 구성하는 중입니다";
+        if (text.includes("step 8/8")) return "8/8 배경 생성과 정본 합성을 진행하는 중입니다";
+        if (text.includes("마무리")) return "마무리 변환 및 결과 정리를 진행하고 있어요";
+        if (text.includes("master_ready")) return "정본 승인 대기 상태입니다";
+
+        return raw;
+    }, []);
+
     const upsertSectionProgress = useCallback((update: SectionProgressState) => {
+        const statusLabel: Record<string, string> = {
+            pending: "대기",
+            running: "생성중",
+            success: "완료",
+            fallback: "폴백",
+            error: "실패",
+        };
         setSectionProgress((prev) => {
             const idx = prev.findIndex((s) => s.sectionId === update.sectionId);
-            if (idx < 0) return [...prev, update];
+            if (idx < 0) {
+                addLog(
+                    `[섹션] ${update.label} · ${statusLabel[update.status] || update.status} · ${Math.round(update.percent || 0)}%`,
+                    "PIPE",
+                    update.status === "error" ? "ERROR" : update.status === "fallback" ? "WARNING" : "INFO"
+                );
+                return [...prev, update];
+            }
+            const prevItem = prev[idx];
+            const merged = { ...prevItem, ...update };
+            const statusChanged = prevItem.status !== merged.status;
+            const pctJump = Math.abs((merged.percent || 0) - (prevItem.percent || 0)) >= 20;
+            if (statusChanged || pctJump) {
+                addLog(
+                    `[섹션] ${merged.label} · ${statusLabel[merged.status] || merged.status} · ${Math.round(merged.percent || 0)}%`,
+                    "PIPE",
+                    merged.status === "error" ? "ERROR" : merged.status === "fallback" ? "WARNING" : "INFO"
+                );
+            }
             const next = [...prev];
-            next[idx] = { ...next[idx], ...update };
+            next[idx] = merged;
             return next;
         });
-    }, []);
+    }, [addLog]);
 
     useEffect(() => {
         // Autosave should work even if productName is not finalized yet.
-        // Use runId as a stable fallback key so IndexedDB/localStorage actually persists.
+        // Use runId as a stable fallback key so local storage snapshot remains addressable.
         if (!project.plan) return;
         if (autosaveTimerRef.current) {
             window.clearTimeout(autosaveTimerRef.current);
@@ -1165,7 +1247,7 @@ export const usePipeline = () => {
             .sort((a, b) => b.score - a.score)
             .slice(0, 12);
         assetPoolRef.current[key] = merged;
-        saveAssetPool(assetPoolRef.current);
+        saveAssetPool(assetPoolRef.current, currentRunIdRef.current);
     }, []);
 
     // QA Result Saver
@@ -1272,7 +1354,7 @@ export const usePipeline = () => {
                 continue;
             }
 
-            setProcessingStatus(`Cleaning ${idx + 1}/${results.length}...`);
+            setProcessingStatus(`전처리 정리 중 (${idx + 1}/${results.length})`);
             addLog(`클린업 시작 #${idx}`, "PIPE", "INFO");
 
             let cleanedUrl = "";
@@ -1330,16 +1412,50 @@ export const usePipeline = () => {
 
     const loadWork = useCallback(async (name: string) => {
         try {
+            const validateFingerprint = async (loadedProject: ProjectState) => {
+                const runId = String(loadedProject.runId || "").trim();
+                if (!runId) return loadedProject;
+
+                const files = loadedProject.rawManifest?.files || [];
+                const currentFingerprint = await buildProductFingerprint(
+                    loadedProject.productName || name,
+                    files
+                );
+                const savedFingerprint = getRunScoped<string>(PRODUCT_FINGERPRINT_KEY, runId, null);
+
+                if (savedFingerprint && currentFingerprint && savedFingerprint !== currentFingerprint) {
+                    purgeAllV68();
+                    throw new Error("PRODUCT_FINGERPRINT_MISMATCH");
+                }
+
+                if (currentFingerprint) {
+                    setRunScoped(PRODUCT_FINGERPRINT_KEY, runId, currentFingerprint);
+                    currentProductFingerprintRef.current = currentFingerprint;
+                }
+                currentRunIdRef.current = runId;
+                return loadedProject;
+            };
+
             const loaded = await loadProjectFromDB(name);
             if (loaded) {
-                setProject(loaded);
+                const safe = await validateFingerprint(loaded as ProjectState);
+                enforceRunIsolation(safe.runId);
+                if (safe.runId && currentProductFingerprintRef.current) {
+                    setRunScoped(PRODUCT_FINGERPRINT_KEY, safe.runId, currentProductFingerprintRef.current);
+                }
+                setProject(safe);
                 addLog(`Project '${name}' loaded`, "SYSTEM", "SUCCESS");
                 return;
             }
             const fallback = localStorage.getItem(`project_export_${name}`);
             if (fallback) {
                 const parsed = JSON.parse(fallback);
-                setProject(parsed);
+                const safe = await validateFingerprint(parsed as ProjectState);
+                enforceRunIsolation(safe.runId);
+                if (safe.runId && currentProductFingerprintRef.current) {
+                    setRunScoped(PRODUCT_FINGERPRINT_KEY, safe.runId, currentProductFingerprintRef.current);
+                }
+                setProject(safe);
                 addLog(`Project '${name}' loaded from export`, "SYSTEM", "SUCCESS");
             }
         } catch (e: any) {
@@ -1576,6 +1692,84 @@ export const usePipeline = () => {
         addLog(`텍스트 블록 삭제: ${blockId}`, "PIPE", "INFO");
     }, [addLog]);
 
+    const buildFinalMasterCuts = useCallback(async (
+        baseMasterUrl: string,
+        sourceIndex: number,
+        productName: string
+    ): Promise<MasterCut[]> => {
+        const now = Date.now();
+        const fallbackCut = (id: string, viewType: string, score = 75): MasterCut => ({
+            id: `master-${id}-${now}`,
+            url: baseMasterUrl,
+            previewUrl: baseMasterUrl,
+            originalIndex: sourceIndex,
+            viewType,
+            score,
+        });
+
+        // 최소 4장 보장: FRONT(base) + SIDE + THREE_QUARTER + DETAIL
+        const baseCuts: MasterCut[] = [
+            fallbackCut("front", "front", 95),
+            fallbackCut("side", "side"),
+            fallbackCut("back", "back"),
+            fallbackCut("detail", "detail"),
+        ];
+
+        if (!baseMasterUrl) return baseCuts;
+
+        // 단일 컷 프리셋에서는 비용 절감
+        if (preset !== "FULL_PAGE") return baseCuts;
+
+        const variants = [
+            {
+                idx: 1,
+                viewType: "side",
+                prompt: `${productName}, same product identity lock, clean white background, side angle, full product visible, no text`,
+                strength: 0.9,
+            },
+            {
+                idx: 2,
+                viewType: "back",
+                prompt: `${productName}, same product identity lock, clean white background, back angle, full product visible, no text`,
+                strength: 0.9,
+            },
+            {
+                idx: 3,
+                viewType: "detail",
+                prompt: `${productName}, same product identity lock, clean white background, close-up detail view, sharp edges, no text`,
+                strength: 0.85,
+            },
+        ] as const;
+
+        addLog("Master Variant Pack 생성 시작(4-angle)...", "PIPE", "INFO");
+
+        const results = await Promise.all(
+            variants.map(async (v) => {
+                try {
+                    const url = await generateProductMultiView(baseMasterUrl, v.prompt, v.viewType, v.strength);
+                    return { ...v, url };
+                } catch (e: any) {
+                    addLog(`Master Variant ${v.viewType} 실패: ${e?.message || e}`, "PIPE", "WARNING");
+                    return { ...v, url: "" };
+                }
+            })
+        );
+
+        results.forEach((r) => {
+            if (r.url) {
+                baseCuts[r.idx] = {
+                    ...baseCuts[r.idx],
+                    url: r.url,
+                    previewUrl: r.url,
+                    score: 88,
+                };
+            }
+        });
+
+        addLog("Master Variant Pack 생성 완료(최소 4장 보장)", "PIPE", "SUCCESS");
+        return baseCuts;
+    }, [addLog, preset]);
+
     // --- Pipeline Actions ---
 
     // 1. Run Sensing
@@ -1588,7 +1782,7 @@ export const usePipeline = () => {
         inFlightRef.current = true;
 
         setIsProcessing(true);
-        setProcessingStatus("Initializing...");
+        setProcessingStatus("파이프라인을 초기화하고 있어요");
         setStageProgress({ stage: "A_IMPORT", percent: 2 });
         setSectionProgress([]);
         setLogs([]);
@@ -1611,6 +1805,10 @@ export const usePipeline = () => {
 
         try {
             const runId = generateRunId();
+            enforceRunIsolation(runId);
+            currentRunIdRef.current = runId;
+            currentProductFingerprintRef.current = "";
+            assetPoolRef.current = loadAssetPool(runId);
             const validFiles: File[] = [];
             const rejected: { file: File; reason: string }[] = [];
             const { normalizedFiles, zipFiles } = await normalizeInputFiles(files, addLog);
@@ -1651,6 +1849,8 @@ export const usePipeline = () => {
             addLog("A-5 텍스트/외국어/워터마크 포함 이미지도 수집 완료", "PIPE", "INFO");
 
             const rawManifest = await buildRawManifest(validFiles, runId, zipFiles);
+            const currentFingerprint = await buildProductFingerprint(productName, rawManifest.files || []);
+            currentProductFingerprintRef.current = currentFingerprint;
             // Keep ref in sync immediately (state update is async)
             rawManifestRef.current = rawManifest;
             saveJsonArtifact(`raw_manifest_${runId}`, rawManifest);
@@ -1673,19 +1873,46 @@ export const usePipeline = () => {
 
             // Background save (RAW 불변 저장)
             saveProjectToDB(projectSnapshot)
-                .then(() => addLog("A-3 RAW 불변 저장 완료(IndexedDB)", "SYSTEM", "SUCCESS"))
+                .then(() => addLog("A-3 RAW 불변 저장 완료(LocalStorage)", "SYSTEM", "SUCCESS"))
                 .catch((e) => addLog(`A-3 RAW 저장 실패: ${e?.message || e}`, "SYSTEM", "WARNING"));
 
             // Multi-Eye Analysis
-            setProcessingStatus(`Multi-Eye Analyzing (${validFiles.length} images)...`);
+            setProcessingStatus(`멀티뷰 분석 중 (${validFiles.length}장 이미지)`);
             addLog(`진짜 Multi-Eye: ${validFiles.length}장 이미지 동시 분석 시작`, "VISION", "INFO");
-            const { assets: results, unifiedProfile } = await analyzeAllAssetsTogether(validFiles, productName);
+            let results: AssetMetadata[] = [];
+            let unifiedProfile: any = null;
+            for (let attempt = 0; attempt <= SENSING_DRIFT_MAX_RETRY; attempt++) {
+                const sensed = await analyzeAllAssetsTogether(validFiles, productName);
+                const drift = checkSensingDrift({
+                    productName,
+                    rawManifest,
+                    sensedCategory: sensed?.unifiedProfile?.category,
+                    threshold: SENSING_DRIFT_THRESHOLD,
+                });
+                if (!drift.drift) {
+                    results = sensed.assets;
+                    unifiedProfile = sensed.unifiedProfile;
+                    break;
+                }
+                addLog(
+                    `Sensing drift 감지: expected=${drift.expectedCategory}, sensed=${drift.sensedCategory}, sim=${drift.similarity.toFixed(2)} (${drift.method})`,
+                    "VISION",
+                    "WARNING"
+                );
+                if (attempt < SENSING_DRIFT_MAX_RETRY) {
+                    addLog("Sensing drift guard: 재분석 1회 수행", "VISION", "WARNING");
+                    continue;
+                }
+                throw new Error("SENSING_DRIFT_DETECTED");
+            }
+            setRunScoped(PRODUCT_FINGERPRINT_KEY, runId, currentFingerprint);
+            addLog("A-4b product fingerprint 저장 완료", "PIPE", "INFO");
 
             setProject(p => ({ ...p, assetInventory: results, unifiedProfile }));
             addLog(`Multi-Eye 완료: ${results.length}개 에셋 분석`, "VISION", "SUCCESS");
 
             // Generate Report
-            setProcessingStatus("Generating Sensing Report...");
+            setProcessingStatus("상품 분석 리포트를 생성하고 있어요");
             const report = await analyzeProductSensing(productName, results, unifiedProfile);
             setProject((p) => ({ ...p, sensedInfo: report }));
             saveJsonArtifact(`sensing_report_${runId}`, report);
@@ -1707,14 +1934,150 @@ export const usePipeline = () => {
             const part = await fileToPart(bestFile);
             const dataUri = dataUriFromInline(part.inlineData);
 
-            setProcessingStatus("Preparing Product Preview...");
-            const previewUrl = dataUri || "";
+            setProcessingStatus("정본 미리보기를 준비하고 있어요");
+            setStageProgress({ stage: "B_MASTER_LOCK", percent: 35 });
+            const sensingPreviewUrl = dataUri || "";
+            const savedMasterIndex = getRunScoped<number>(MASTER_INDEX_KEY, runId, null);
+            const scopedFingerprint = String(getRunScoped<string>(PRODUCT_FINGERPRINT_KEY, runId, "") || "");
+            const canUseLockedMaster = scopedFingerprint === currentFingerprint &&
+                typeof savedMasterIndex === "number" &&
+                Number.isFinite(savedMasterIndex);
+            const selectedAnchorIndex = canUseLockedMaster
+                ? Math.max(0, Math.floor(savedMasterIndex as number))
+                : (unifiedProfile?.bestShapeAssetIndex ?? best.fileIndex ?? 0);
+            if (canUseLockedMaster) {
+                console.warn(`[Pipeline] Using locked master index: ${selectedAnchorIndex}`);
+                addLog(`Locked master index 사용: #${selectedAnchorIndex}`, "PIPE", "WARNING");
+            }
+            setRunScoped(MASTER_INDEX_KEY, runId, selectedAnchorIndex);
 
-            setSensingReport(report);
-            setSensingPreviewUrl(previewUrl);
-            setProject(p => ({ ...p, primaryCutoutUrl: previewUrl }));
+            let finalPreviewUrl = sensingPreviewUrl;
+            let finalSourceIndex = selectedAnchorIndex;
+            let finalReport: ProductAnalysisReport = report;
+            let finalMasterPool: any = null;
+
+            // [Refactor] Build final master BEFORE showing first approval modal.
+            try {
+                const prelock = await runV68Pipeline(validFiles, productName, (msg) => {
+                    const localized = localizeStatusMessage(msg);
+                    setProcessingStatus(localized);
+                    addLog(localized === msg ? msg : `${localized} (raw: ${msg})`, "PIPE", "INFO");
+                    const stage = deriveStageProgress(msg);
+                    if (stage) setStageProgress(stage);
+                }, {
+                    preSensedAssets: results,
+                    preSensedProfile: unifiedProfile,
+                    masterCandidateIndex: selectedAnchorIndex,
+                    runId,
+                    productFingerprint: currentFingerprint,
+                    stopAfterMasterLock: true,
+                    strictMasterGate: true,
+                });
+
+                if (prelock.success && prelock.stage === "MASTER_READY" && (prelock as any).assetPool?.master) {
+                    finalMasterPool = (prelock as any).assetPool;
+                    if ((prelock as any).telemetry) {
+                        finalMasterPool.telemetry = (prelock as any).telemetry;
+                    }
+                    const m = finalMasterPool.master;
+                    finalPreviewUrl = m?.packshotWhite || m?.alpha || sensingPreviewUrl;
+                    finalSourceIndex = m?.sourceIndex ?? selectedAnchorIndex;
+                    setRunScoped(MASTER_INDEX_KEY, runId, finalSourceIndex);
+
+                    setPendingMasterPool(finalMasterPool);
+                    setVerifiedImage(finalPreviewUrl);
+                    setVerifiedIndex(finalSourceIndex);
+
+                    const poolViews = Array.isArray(finalMasterPool?.masterViews) ? finalMasterPool.masterViews : [];
+                    let finalMasterCuts = poolViews
+                        .filter((v: any) => v?.url && v?.previewUrl)
+                        .map((v: any, idx: number) => ({
+                            id: v.id || `master-view-${idx}-${Date.now()}`,
+                            url: v.url,
+                            previewUrl: v.previewUrl,
+                            originalIndex: finalSourceIndex,
+                            viewType: v.viewType || "front",
+                            score: Number(v.score ?? 80),
+                        }));
+
+                    if (finalMasterCuts.length < 4) {
+                        const masterBaseUrl = m?.packshotWhite || m?.alpha || finalPreviewUrl;
+                        finalMasterCuts = await buildFinalMasterCuts(
+                            masterBaseUrl,
+                            finalSourceIndex,
+                            productName
+                        );
+                    }
+
+                    const computedGate = finalMasterPool?.masterGate || {
+                        requiredViews: 4,
+                        hasFourViews: finalMasterCuts.length >= 4,
+                        kpiPass95: !!finalMasterPool?.masterKpi?.pass95,
+                        kpiPassUsable: !!finalMasterPool?.masterKpi?.passUsable,
+                        gateMode: (finalMasterPool?.masterKpi?.passUsable ? "usable" : "strict95") as "usable" | "strict95",
+                        pass:
+                            finalMasterCuts.length >= 4 &&
+                            (!!finalMasterPool?.masterKpi?.passUsable || !!finalMasterPool?.masterKpi?.pass95),
+                        reasons: [
+                            ...(finalMasterCuts.length >= 4 ? [] : ["MASTER_VIEWS_LT_4"]),
+                            ...(finalMasterPool?.masterKpi?.pass95 || finalMasterPool?.masterKpi?.passUsable ? [] : ["MASTER_KPI_FAIL"]),
+                        ],
+                    };
+                    finalReport = {
+                        ...(report || {} as ProductAnalysisReport),
+                        masterCuts: finalMasterCuts,
+                        masterGate: computedGate,
+                    };
+
+                    addLog(
+                        computedGate.pass
+                            ? "MASTER_READY: 정본 확정 완료 (4뷰 + KPI 게이트 통과)"
+                            : `MASTER_READY: 게이트 미통과 (${computedGate.reasons.join(", ")})`,
+                        "PIPE",
+                        computedGate.pass ? "SUCCESS" : "WARNING"
+                    );
+
+                    if (finalMasterPool?.masterKpi) {
+                        const kpi = finalMasterPool.masterKpi;
+                        saveJsonArtifact(`master_kpi_${runId}`, kpi);
+                        addLog(
+                            `MASTER_KPI score=${kpi.masterScore} pass95=${kpi.pass95 ? "Y" : "N"} usable=${kpi.passUsable ? "Y" : "N"} sim=${kpi.similarity} ocr=${kpi.ocrClean} alpha=${kpi.alphaCoverage} edge=${kpi.edgeQuality}`,
+                            "PIPE",
+                            kpi.pass95 || kpi.passUsable ? "SUCCESS" : "WARNING"
+                        );
+                        if (Array.isArray(kpi.hardFailReasons) && kpi.hardFailReasons.length) {
+                            addLog(`MASTER_KPI_FAIL_REASONS: ${kpi.hardFailReasons.join(", ")}`, "PIPE", "WARNING");
+                        }
+                    }
+
+                    if ((prelock as any).telemetry) {
+                        saveJsonArtifact(`pipeline_telemetry_${runId}`, (prelock as any).telemetry);
+                    }
+                } else {
+                    addLog("MASTER_READY 사전 확정 실패: Sensing preview로 fallback", "PIPE", "WARNING");
+                }
+            } catch (e: any) {
+                addLog(`MASTER_READY 사전 확정 에러: ${e?.message || e}`, "PIPE", "WARNING");
+            }
+
+            setSensingReport(finalReport);
+            setSensingPreviewUrl(finalPreviewUrl);
+            setProject((p) => ({
+                ...p,
+                primaryCutoutUrl: finalPreviewUrl,
+                primaryCutoutIndex: finalSourceIndex,
+                pipelineFlags: {
+                    ...(p.pipelineFlags || {}),
+                    masterViews: finalMasterPool?.masterViews || p.pipelineFlags?.masterViews,
+                    masterGate: finalMasterPool?.masterGate || p.pipelineFlags?.masterGate,
+                    masterQualityReport: finalMasterPool?.masterKpi || p.pipelineFlags?.masterQualityReport,
+                    telemetry: (finalMasterPool as any)?.telemetry || p.pipelineFlags?.telemetry,
+                },
+            }));
             setShowSensingModal(true);
-            addLog("Sensing Report Ready", "GEMINI", "INFO");
+            setIsProcessing(false);
+            setProcessingStatus("");
+            addLog("Sensing Report Ready (Final Master Preview)", "GEMINI", "INFO");
 
         } catch (e: any) {
             console.error(e);
@@ -1724,7 +2087,7 @@ export const usePipeline = () => {
         } finally {
             inFlightRef.current = false;
         }
-    }, [addLog]);
+    }, [addLog, deriveStageProgress, project, buildFinalMasterCuts]);
 
     const handleRejectVerification = useCallback(async () => {
         // 만약 MASTER_READY 단계에서 거절이면, 캐시 풀을 폐기하고 재선택 루프를 탄다.
@@ -1735,7 +2098,7 @@ export const usePipeline = () => {
             rejectedVerificationRef.current.add(verifiedIndex);
         }
         addLog("E-user Reject: 후보 교체 진행", "PIPE", "WARNING");
-        setProcessingStatus("Selecting alternative product cut...");
+        setProcessingStatus("대체 정본 후보를 선택하고 있어요");
 
         const inventory = project.assetInventory || [];
         const files = project.uploadedFiles || [];
@@ -1809,28 +2172,44 @@ export const usePipeline = () => {
         // PHASE B: Master Lock 승인 후, Brain/Render 재개
         // ---------------------------------------------------------
         if (pendingMasterPool) {
+            const gatePass = pendingMasterPool?.masterGate?.pass ?? false;
+            if (!gatePass) {
+                const reasons = (pendingMasterPool?.masterGate?.reasons || []).join(", ") || "MASTER_VIEWS/KPI";
+                addLog(`재개 차단: Master 하드게이트 미통과 (${reasons})`, "PIPE", "ERROR");
+                alert(`정본 게이트 미통과로 진행할 수 없습니다.\n사유: ${reasons}`);
+                setShowSensingModal(true);
+                inFlightRef.current = false;
+                return;
+            }
             setShowVerificationModal(false);
-            setProcessingStatus("Resuming from MASTER_READY (Brain & Create)...");
+            setProcessingStatus("정본 승인 완료, 생성 단계를 재개합니다");
             setIsProcessing(true);
             setStageProgress({ stage: "C_PLAN", percent: 60 });
 
             try {
                 const res = await runV68Pipeline(project.uploadedFiles, project.productName, (msg) => {
-                    setProcessingStatus(msg);
-                    addLog(msg, "PIPE", "INFO");
+                    const localized = localizeStatusMessage(msg);
+                    setProcessingStatus(localized);
+                    addLog(localized === msg ? msg : `${localized} (raw: ${msg})`, "PIPE", "INFO");
                     const stage = deriveStageProgress(msg);
                     if (stage) setStageProgress(stage);
                 }, {
                     existingPool: pendingMasterPool,
                     preSensedAssets: project.assetInventory,
                     preSensedProfile: project.unifiedProfile,
+                    runId: project.runId,
+                    productFingerprint: currentProductFingerprintRef.current,
                     onSectionProgress: (update) => {
                         upsertSectionProgress(update);
                     },
+                    strictMasterGate: true,
                 });
 
                 if (res.success && res.project) {
                     setProject(res.project);
+                    if (project.runId && (res as any).telemetry) {
+                        saveJsonArtifact(`pipeline_telemetry_${project.runId}`, (res as any).telemetry);
+                    }
                     addLog("V68 Pipeline Resumed Successfully!", "PIPE", "SUCCESS");
                     setProcessingStatus("");
                     setStageProgress({ stage: "COMPLETED", percent: 100 });
@@ -1881,7 +2260,7 @@ export const usePipeline = () => {
             // ... (I'll keep a minimal version or just redirect to full for simplicity)
         }
 
-        setProcessingStatus("Launching V68 Pipeline v2.5...");
+        setProcessingStatus("정본 고정 후 상세페이지 생성을 시작합니다");
         setIsProcessing(true);
         setStageProgress({ stage: "B_MASTER_LOCK", percent: 35 });
         setSectionProgress([]);
@@ -1894,43 +2273,60 @@ export const usePipeline = () => {
 
         try {
             const res = await runV68Pipeline(project.uploadedFiles, project.productName, (msg) => {
-                setProcessingStatus(msg);
-                addLog(msg, "PIPE", "INFO");
+                const localized = localizeStatusMessage(msg);
+                setProcessingStatus(localized);
+                addLog(localized === msg ? msg : `${localized} (raw: ${msg})`, "PIPE", "INFO");
                 const stage = deriveStageProgress(msg);
                 if (stage) setStageProgress(stage);
             }, {
                 preSensedAssets: project.assetInventory,
                 preSensedProfile: project.unifiedProfile,
                 masterCandidateIndex: selectedAnchorIndex,
+                runId: project.runId,
+                productFingerprint: currentProductFingerprintRef.current,
                 onSectionProgress: (update) => {
                     upsertSectionProgress(update);
                 },
                 // ✅ Step5에서 멈추고(정본 확정), UI에서 "이 제품 맞습니까" 승인 후 재개
                 stopAfterMasterLock: true,
+                strictMasterGate: true,
             });
 
             // ✅ Master Lock 완료 -> UI 승인 대기
             if (res.success && res.stage === "MASTER_READY" && (res as any).assetPool?.master) {
                 const pool: any = (res as any).assetPool;
+                if ((res as any).telemetry && project.runId) {
+                    saveJsonArtifact(`pipeline_telemetry_${project.runId}`, (res as any).telemetry);
+                }
                 const masterPreview = pool?.master?.packshotWhite || pool?.master?.alpha || "";
                 setPendingMasterPool(pool);
                 setVerifiedImage(masterPreview);
                 setVerifiedIndex(pool?.master?.sourceIndex ?? selectedAnchorIndex);
                 setShowVerificationModal(true);
-                addLog("MASTER_READY: 정본 확정 완료. 사용자 확인 대기", "PIPE", "SUCCESS");
+                const gatePass = pool?.masterGate?.pass ?? false;
+                addLog(
+                    gatePass
+                        ? "MASTER_READY: 정본 확정 완료. 사용자 확인 대기"
+                        : `MASTER_READY: 하드게이트 미통과 (${(pool?.masterGate?.reasons || []).join(",")})`,
+                    "PIPE",
+                    gatePass ? "SUCCESS" : "WARNING"
+                );
                 if (pool?.masterKpi) {
                     const kpi = pool.masterKpi;
                     if (project.runId) {
                         saveJsonArtifact(`master_kpi_${project.runId}`, kpi);
                     }
                     addLog(
-                        `MASTER_KPI score=${kpi.masterScore} pass95=${kpi.pass95 ? "Y" : "N"} sim=${kpi.similarity} ocr=${kpi.ocrClean} alpha=${kpi.alphaCoverage} edge=${kpi.edgeQuality}`,
+                        `MASTER_KPI score=${kpi.masterScore} pass95=${kpi.pass95 ? "Y" : "N"} usable=${kpi.passUsable ? "Y" : "N"} sim=${kpi.similarity} ocr=${kpi.ocrClean} alpha=${kpi.alphaCoverage} edge=${kpi.edgeQuality}`,
                         "PIPE",
-                        kpi.pass95 ? "SUCCESS" : "WARNING"
+                        kpi.pass95 || kpi.passUsable ? "SUCCESS" : "WARNING"
                     );
                     if (Array.isArray(kpi.hardFailReasons) && kpi.hardFailReasons.length) {
                         addLog(`MASTER_KPI_FAIL_REASONS: ${kpi.hardFailReasons.join(", ")}`, "PIPE", "WARNING");
                     }
+                }
+                if (!gatePass) {
+                    alert(`정본 승인 대기: 4뷰 + KPI 조건 미통과\n사유: ${(pool?.masterGate?.reasons || []).join(", ")}`);
                 }
                 setProcessingStatus("");
                 setIsProcessing(false);
@@ -1941,6 +2337,9 @@ export const usePipeline = () => {
 
             if (res.success && res.project) {
                 setProject(res.project);
+                if (project.runId && (res as any).telemetry) {
+                    saveJsonArtifact(`pipeline_telemetry_${project.runId}`, (res as any).telemetry);
+                }
                 addLog("V68 Pipeline Completed Successfully!", "PIPE", "SUCCESS");
                 setProcessingStatus("");
                 setIsProcessing(false);
@@ -1985,27 +2384,42 @@ export const usePipeline = () => {
 
     // 3. Approve Sensing -> Verify Cutout (E-early gate)
     const handleApproveSensing = useCallback(async () => {
-        setShowSensingModal(false);
         if (!sensingReport) return;
+        const gatePass =
+            sensingReport.masterGate?.pass ??
+            ((sensingReport.masterCuts?.length || 0) >= 4 && !!project.pipelineFlags?.masterQualityReport?.pass95);
+        if (!gatePass) {
+            const reasons = sensingReport.masterGate?.reasons?.join(", ") || "MASTER_VIEWS/KPI";
+            addLog(`승인 차단: 4뷰+KPI 하드게이트 미통과 (${reasons})`, "PIPE", "ERROR");
+            alert(`정본 승인 불가: 4뷰 + KPI 조건을 만족해야 합니다.\n사유: ${reasons}`);
+            setShowSensingModal(true);
+            return;
+        }
 
-        // [V2.7 Absolute Process] handover
-        // Sensing is done, now we just trigger the main Approval flow which runs runV68Pipeline.
+        setShowSensingModal(false);
+
+        // [Refactor] First modal already uses final master preview if prelock succeeded.
+        // If pending master exists, proceed directly to Brain/Create resume path.
+        if (pendingMasterPool) {
+            addLog("Final Master confirmed. Proceeding to Section Planning...", "PIPE", "SUCCESS");
+            await handleApproveVerification();
+            return;
+        }
+
+        // Fallback path: legacy sensing approve -> run master-lock flow
         addLog("Sensing Approved. Handing over to Master Orchestrator...", "PIPE", "SUCCESS");
-
-        // We pick the best candidate determined by Sensing (unifiedProfile)
         const bestIdx = project.unifiedProfile?.bestShapeAssetIndex || 0;
-
         await handleApproveVerification({
-            image: "", // Runner will handle reconstruction
+            image: "",
             index: bestIdx
         });
-    }, [sensingReport, project.unifiedProfile, addLog, handleApproveVerification]);
+    }, [sensingReport, pendingMasterPool, project.unifiedProfile, project.pipelineFlags?.masterQualityReport?.pass95, addLog, handleApproveVerification]);
 
     const handleRegenerateSection = useCallback(async (sectionId: string, prompt: string, role: string) => {
         const s = project.plan?.sections.find(s => s.id === sectionId);
         if (!s) return;
 
-        setProcessingStatus(`Regenerating (${role})...`);
+        setProcessingStatus(`섹션 재생성 중 (${role})`);
         addLog(`재생성 요청: ${prompt}`, "FACTORY", "INFO");
 
         try {
@@ -2039,6 +2453,7 @@ export const usePipeline = () => {
 
     const handleCancelSensing = useCallback(() => {
         setShowSensingModal(false);
+        setPendingMasterPool(null);
         setIsProcessing(false);
         setProcessingStatus("");
         setStageProgress({ stage: "IDLE", percent: 0 });

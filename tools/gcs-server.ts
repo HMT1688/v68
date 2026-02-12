@@ -192,6 +192,9 @@ app.post("/api/gemini/generateContent", async (req, res) => {
 
         const { model, generationConfig, contents } = req.body || {};
         if (!model) return res.status(400).json({ error: "missing model" });
+        if (typeof model === "string" && /gemini-1\.5/i.test(model)) {
+            return res.status(400).json({ error: "DEPRECATED_MODEL_BLOCKED", model });
+        }
 
         const m = (genAI as any).getGenerativeModel({ model, generationConfig });
         const result = await m.generateContent(contents);

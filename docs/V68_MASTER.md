@@ -858,3 +858,1343 @@ Implemented the "Front-Loaded Anchor" strategy and "White Theme" enforcement to 
         - `npm run typecheck` ✅
         - `npm test` ✅ (1 file, 5 tests passed)
         - `npm run build` ✅ (빌드 성공, chunk size 경고만 존재)
+
+- [2026-02-11 17:40 KST] GitHub ����� ���ε� �� ���� ��ȭ
+    - **Goal**: ������Ʈ�� GitHub(HMT1688/v68)�� ���ε��Ͽ� Gemini �� AI ���������� ���ټ� �� �̷� ���� ȿ���� ����.
+    - **Implementation**:
+        - **���� ��ȭ**: src/env.ts �� �ϵ��ڵ��� ���� API Ű ���� �� .gitignore�� src/env.ts, archive/, *.har, ��� JSON Ű ���� ���� �߰�.
+        - **�뷮 ����ȭ**: 100MB�� �ʰ��ϴ� ���� ZIP ���� �� ���ʿ��� ���̳ʸ�(tools/esbuild.exe ��)�� Git �̷¿��� ������ �����Ͽ� GitHub ���ε� ����.
+        - **�ڵ� ����**: HMT1688/v68 ����Ҹ� ����(origin)���� �����ϰ� master �귣ġ�� �ʱ� ���� �Ϸ�.
+    - **Result**: ������Ʈ �ٽ� �ڵ尡 �����ϰ� Ŭ���� ����ҿ� �����Ǿ�����, ���� �����̳� �뷮 �ʰ� ���� ���������� ���ε��.
+    - **Validation**: git push ���� Ȯ�� ?
+
+- **[2026-02-11 17:49:14 KST]** GST 실측 실행 및 Node 경로 안정화
+    - **실패**:
+        1. `tools/run-gst.cjs` 실행 시 Node 환경에서 `/api/gcs/uploadBase64`, `/api/fal/submit` 상대경로가 `ERR_INVALID_URL`로 실패.
+        2. 결과적으로 초기 GST는 `masterCuts=0`으로 FAIL-A 발생.
+    - **조치**:
+        1. `src/services/core/gcsClient.ts`
+           - Node에서 `GCS_PROXY_BASE`(기본 `http://localhost:8888`) 사용하도록 URL 절대화.
+           - 프록시 실패 시 **FAL storage 직접 업로드 fallback** 추가.
+        2. `src/services/core/falClient.ts`
+           - Node/GST 경로에서는 프록시 대신 **FAL SDK direct subscribe** 사용하도록 분기 추가.
+        3. GST 재실행:
+           - `npx tsx tools/run-gst.cjs "C:\Users\PC\Downloads\v68 v.20\GST"`
+    - **검증**:
+        - `npm run typecheck` ✅
+        - GST 리포트: `runs/gst/gst_step2_report.json`
+          - `inputCount=30`
+          - `masterCutsCount=2` (FAIL-A 해소)
+          - `detailCutsCount=4`
+          - `FAIL-B=0`
+          - `data: url remains=false` (422 리스크 없음)
+
+- **[2026-02-11 17:56:34 KST]** 센싱 모달→최종 정본 직결 리팩토링 (1차 승인 팝업 정렬)
+    - **실패**:
+        1. 첫 팝업(`ProductAnalysisModal`)이 센싱 후보(pre-final)라서 사용자 기대(최종 정본 확인)와 불일치.
+        2. 최종 정본 확인이 두 번째 팝업(`VerificationModal`)에서만 이뤄져 UX 혼선 발생.
+    - **조치**:
+        1. `usePipeline.ts` `runPipeline` 리팩토링:
+           - 센싱 완료 직후 `runV68Pipeline(..., stopAfterMasterLock:true)`를 선실행하여 **최종 Master prelock** 수행.
+           - 성공 시 `pendingMasterPool`/`verifiedImage`/`verifiedIndex`를 선세팅하고, 첫 팝업에서 최종 정본 표시.
+           - `masterKpi` 로그/로컬 저장(`master_kpi_{runId}`)도 이 시점에 반영.
+        2. `handleApproveSensing` 변경:
+           - `pendingMasterPool` 존재 시 Master 재생성 없이 즉시 Brain/Create 재개 경로(`existingPool`)로 진행.
+           - 실패/폴백 시 기존 레거시 경로 유지.
+        3. `handleCancelSensing`에 `pendingMasterPool` 초기화 추가.
+        4. `ProductAnalysisModal.tsx` 문구/표시 정렬:
+           - `Sensing Candidate Review` → `Final Master Review`
+           - `SENSING PREVIEW (PRE-FINAL)` → `FINAL MASTER (LOCKED)`
+           - 프리뷰 소스 우선순위 `previewUrl` 우선(최종 정본 표시)
+           - CTA를 `APPROVE FINAL MASTER & START`로 변경.
+    - **검증**:
+        - `npm run typecheck` ✅
+        - `npm test` ✅ (1 file, 5 tests passed)
+        - `npm run build` ✅ (빌드 성공, chunk size 경고만 존재)
+
+- **[2026-02-11 17:59:44 KST]** 최종 정본 4-angle 팩 생성 리팩토링 (인페인팅/아웃페인팅 기반)
+    - **실패**: 최종 정본 확인 모달에 1~2장만 노출되어, 사용자 요구(최소 4장 다각도 기반 정본 세트)와 불일치.
+    - **조치**:
+        1. `usePipeline.ts`에 `buildFinalMasterCuts` 추가.
+           - base master(Factory 확정본) 기준으로 최소 4장 구성: `front`, `side`, `three_quarter`, `detail`.
+           - `generateProductMultiView`(패딩 기반 outpaint + Redux 변환)로 3개 변주 생성 시도.
+           - 실패 시에도 fallback으로 최소 4장 보장(중복 base 대체).
+        2. prelock 성공 시 `finalReport.masterCuts`를 단일컷이 아닌 4-angle 팩으로 주입.
+        3. 생성 로그 추가:
+           - `Master Variant Pack 생성 시작(4-angle)...`
+           - `Master Variant Pack 생성 완료(최소 4장 보장)`
+    - **검증**:
+        - `npm run typecheck` ✅
+        - `npm test` ✅ (1 file, 5 tests passed)
+        - `npm run build` ✅ (빌드 성공, chunk size 경고만 존재)
+
+- **[2026-02-11 18:01:41 KST]** OCR 단계 위치 검토(대화) — Step1/2 사이 삽입 제안 검증
+    - **실패**: 현행 Step2에서 `overlayTextFacts`가 기본값으로만 채워져 OCR/번역/정형화 데이터가 비어 있는 상태.
+    - **조치**:
+        1. 코드 확인:
+           - `step2_sensing.ts`에서 `overlayTextFacts: { detectedText:"", normalizedFactsKo:[], numbers:[] }` 초기값만 존재.
+           - `step5_assets.ts`는 `overlayTextFacts.normalizedFactsKo`를 합쳐 `consolidatedSpecs`를 구성하므로 상위 OCR 품질에 직접 의존.
+           - `step7_brain2.ts`는 `consolidatedSpecs` 기반으로 evidence 문구를 생성.
+        2. 결론:
+           - OCR/번역/정형화 파이프가 실질적으로 필요하며, Step1과 Step2 사이 독립 단계 또는 Step2 내부 서브스텝으로 추가하는 것이 타당.
+    - **검증**:
+        - 코드 정적 분석 완료(실행/패치 없음)
+
+- **[2026-02-11 18:02:32 KST]** OCR Step1.5 제안 반박/보완 논의 정리
+    - **실패**: OCR 데이터가 이미지 생성 정밀도를 직접적으로 올린다는 가정이 과확장될 위험.
+    - **조치**:
+        1. 반박 포인트 정리: OCR 스펙 데이터는 주로 기획/카피 정확도에 기여하며 제품 픽셀 재현성은 Master cutout/합성 로직이 지배.
+        2. 모델 제안 보완: Gemini 1.5 Pro 단일 의존보다 OCR 감지/번역/스키마 검증 분리 권고.
+        3. 구조 권고: Step1과 2 사이 독립 step1_5도 가능하나, 운영상 Step2 서브스텝(2B OCR Grounding)로 합치는 대안 제시.
+    - **검증**:
+        - 아키텍처 리뷰 대화 정리(코드 변경 없음)
+
+- **[2026-02-11 18:04:01 KST]** 모델 설정 오해 정정 (Gemini 1.5 Pro 비사용 확인)
+    - **실패**: 대화 중 Gemini 1.5 Pro 언급으로 현재 설정과 불일치 혼선 발생.
+    - **조치**:
+        1. modelRegistry.ts/geminiClient.ts 기준 모델 체인 재확인.
+        2. 현재 체인: gemini-3-pro-preview → gemini-3-flash-preview → gemini-2.5-pro.
+        3. gemini-1.5-pro 문자열은 현재 코드 설정에 없음 확인.
+    - **검증**:
+        - Select-String 정적 확인 완료
+
+
+
+- **[2026-02-11 18:08:41 KST]** Gemini 1.5 오인식 방지 가드 추가 (실행 모델 강제 검증)
+    - **실패**: 사용자 설정과 달리 Gemini 1.5 Pro가 호출되는 것으로 보인다는 혼선 발생.
+    - **조치**:
+        1. 코드베이스 재검색으로 `src/tools` 실행 경로 내 `gemini-1.5-*` 미사용 확인.
+        2. `src/services/core/geminiClient.ts`에 브라우저 프록시 호출 전 가드 추가:
+           - `gemini-1.5` 모델 문자열 감지 시 즉시 `Deprecated model blocked` 에러 반환.
+           - 실제 호출 모델 `console.debug` 출력 추가.
+        3. `tools/gcs-server.ts` `/api/gemini/generateContent` 라우트에 서버측 가드 추가:
+           - `gemini-1.5` 요청 차단 (`DEPRECATED_MODEL_BLOCKED`).
+    - **검증**:
+        - `npm run typecheck` ✅
+        - `npm test -- --runInBand` ✅ (1 file, 5 tests passed)
+        - `npm run build` ✅ (빌드 성공, chunk size 경고만 존재)
+- **[2026-02-11 18:11:48 KST]** Step↔모델 매핑 템플릿 추가
+    - **실패**: Step별 모델 정의가 문서화되지 않아 혼선 우려.
+    - **조치**: MODEL_SCHEMAS.md에 Step↔모델 표 템플릿을 삽입하고, docs/V68_MASTER.md에서도 동일한 표 참고를 권장함.
+    - **검증**: 문서 업데이트만 수행(실행/테스트 불필요).
+- **[2026-02-11 18:14:33 KST]** Step2A/2B/2C 권장 구조 문서화 (품질 우선)
+    - **실패**: OCR-번역-정형화 위치/역할이 모호해 모델 혼선 및 품질 기준 불일치 우려.
+    - **조치**: MODEL_SCHEMAS.md에 "품질 우선 권장 구조(v2026-02)" 섹션 추가.
+      - Step2B를 OCR/번역/스키마화로 분리하고 Step2C metadata merge 경계를 명시.
+      - 각 단계별 권장 엔진(Vision DOCUMENT_TEXT_DETECTION, Translation Advanced, Gemini Structured Output) 표로 정리.
+    - **검증**: 문서 변경 사항 확인 완료(코드 실행/빌드 영향 없음).
+- **[2026-02-11 18:15:38 KST]** Step1_5_OCR 아키텍처 의견 검토
+    - **실패**: Step2만으로 상세페이지 텍스트(외국어 스펙) grounding이 부족해 기획 정확도 저하 우려.
+    - **조치**: Step1~2 사이 Step1_5_OCR 신설 의견을 검토하고, 단일 Gemini OCR보다 OCR전용 엔진+번역+LLM 스키마화 분리(2B-1/2/3) 구조가 더 안정적이라는 결론 제시 준비.
+    - **검증**: 아키텍처 리뷰 완료(코드 변경 없음).
+- **[2026-02-11 18:17:20 KST]** OCR 단계 적용 소요/효과 추정 답변
+    - **실패**: 적용 기간과 품질 향상 범위에 대한 기준이 없어 의사결정 지연.
+    - **조치**: 최소안/권장안 기준 구현 기간과 기대 효과(텍스트 추출 정확도 vs 이미지 정본 품질 영향 분리)를 제시.
+    - **검증**: 아키텍처 추정 답변 완료(코드 변경 없음).
+- **[2026-02-11 18:24:47 KST]** Step4~8 흰화면/합성 깨짐 개선 패치 + 최신 근거 리서치
+    - **실패**: 정본 단계에서 alpha 이상치(거의 0%/100% coverage)로 빈 화면/흰 박스가 발생하고, 생성 배경이 JPEG 기본값일 때 경계 아티팩트가 누적될 수 있음.
+    - **조치**:
+        1. src/services/pipeline/step4_factory.ts
+           - stimateAlphaCoverage() 추가(512 샘플링).
+           - BiRefNet 결과가 저품질(score<60) 또는 alpha coverage 이상치(<0.25% 또는 >98.5%)면 SAM2 재시도.
+           - SAM2도 coverage 이상치면 cutout 무효화(cutoutUrl="")하여 strict alpha 계약 유지.
+        2. src/services/pipeline/step8_create.ts
+           - Kontext/Redux/FluxPro background 생성 output_format을 JPEG→PNG로 고정.
+        3. src/services/pipeline/step5_assets.ts
+           - master.validated 기본값을 	rue 고정에서 !!primaryAlpha 기반으로 강화.
+        4. 최신 근거 리서치(공식 문서):
+           - BiRefNet v2 고품질 옵션(Matting, operating_resolution, refine_foreground)
+           - SAM3 API(마스크 중심 출력, apply_mask)
+           - Flux 계열 output_format 제어
+           - JPEG transparency 미지원, Canvas CORS/taint 규칙, Gemini 1.5 shutdown 이력.
+    - **검증**:
+        - 
+pm run typecheck ✅
+        - 
+pm test -- --runInBand ✅ (1 file, 5 tests passed)
+        - 
+pm run build ✅ (빌드 성공, chunk size 경고만 존재)
+- **[2026-02-11 18:28:54 KST]** 쿠팡 적합성 대응을 위한 FAL 입력 스키마 강제 검증 추가
+    - **실패**: 모델별 입력 스키마 불일치(특히 
+ano-banana-pro/edit의 image_urls[] vs image_url)가 재발하면 422 및 결과 붕괴 리스크가 큼.
+    - **조치**:
+        1. src/services/core/falClient.ts에 alidateFalInputSchema() 추가.
+        2. subscribeFal() 진입 시 스키마 검증을 강제하여 잘못된 payload 즉시 차단.
+        3. 검증 규칙 적용 모델:
+           - Nano Banana Edit (image_urls[] 필수, image_url 금지)
+           - Product Photography (product_image_url)
+           - Flux Fill (prompt + image_url + mask_url)
+           - Flux Redux / Kontext / Flux Pro / Schnell
+           - BiRefNet / SAM2 / SAM3 / Clarity (image_url)
+    - **검증**:
+        - 
+pm run typecheck ✅
+        - 
+pm test -- --runInBand ✅ (1 file, 5 tests passed)
+        - 
+pm run build ✅ (빌드 성공, chunk size 경고만 존재)
+- **[2026-02-11 18:29:36 KST]** MODEL_SCHEMAS.md에 쿠팡 적합성/스키마 프리플라이트 템플릿 추가
+    - **실패**: 쿠팡 품질 기준과 FAL 스키마 체크가 한 문서에 결합되지 않아 운영자가 빠르게 판별하기 어려움.
+    - **조치**: MODEL_SCHEMAS.md에 쿠팡 적합성 + FAL 호출 정확성 프리플라이트 섹션 추가.
+      - 쿠팡 메인이미지/노이즈 금지 체크
+      - 모델별 필수 input 스키마 체크
+      - PNG 우선/alpha+KPI 게이트 운영 룰 명시
+    - **검증**: 문서 업데이트 확인 완료(코드 실행 영향 없음).
+- **[2026-02-11 18:44:29 KST]** 템플릿 지속학습 실행 편의 스크립트 추가 + 현구조 불일치 진단
+    - **실패**: 	emplates/learning 데이터가 있어도 운영자가 학습 파이프라인 실행 명령을 일관되게 호출하기 어려움(수동 PowerShell 실행 의존).
+    - **조치**:
+        1. package.json에 템플릿 학습 실행 스크립트 추가:
+           - 	emplate:slice
+           - 	emplate:learn
+           - 	emplate:refresh (slice→learn 연계)
+        2. 코드 진단 결과 정리:
+           - 템플릿 학습 산출물(	emplates/runtime)은 존재하지만 Step7/Step8 생성 경로에 실질적으로 연결되지 않은 상태(placeholder DSL + 실행 경로 미결합).
+    - **검증**:
+        - 
+pm run typecheck ✅
+        - 
+pm test -- --runInBand ✅ (2 files, 9 tests passed)
+        - 
+pm run build ✅ (빌드 성공, chunk size 경고만 존재)
+- **[2026-02-11 18:47:31 KST]** 목표 파이프라인(First Reconstruct, Then Generate)과 현행 V68 정합성 갭 분석
+    - **실패**: 사용자 목표(정본 4장 확정→레이아웃 조립) 대비 현행 코드에서 Step4.5(정본 4-view를 1급 자산으로 잠금) 부재.
+    - **조치**: 현재 코드 기준 정합성 판정 정리 완료.
+      - 일치: Final Master Preview, WYSIWYG, PNG/PSD export, FAL 스키마 검증.
+      - 불일치: Step6/4-view 정본의 runner 본선 고정 미흡, 템플릿 학습 결과의 생성 단계 직접 결합 부족, OCR-grounding 분리 미완.
+    - **검증**: 코드 경로 확인 기반 아키텍처 리뷰 완료(실행/빌드 변경 없음).
+- **[2026-02-11 18:51:33 KST]** 20~60초 산정 근거 설명 + 30% 갭 리스트업 정리
+    - **실패**: 예상 처리시간(20~60초) 근거가 수치로 제시되지 않아 신뢰도 저하.
+    - **조치**:
+        1. 내부 실측 근거 추출: uns/gst/gst_step2_report.json의 startedAt/finishedAt 기반 계산.
+           - Step2 실측: 30장 처리 185.86초(장당 평균 6.2초).
+        2. 코드 경로 근거 정리: Step4(세그먼트+품질게이트+salvation), 4-view 생성(3개 병렬), Step8 합성/렌더의 호출 구조를 기반으로 단일 제품 20~60초 구간 산정 논리 정리.
+        3. 현재 구조 대비 목표구조의 30% 갭(아키텍처/데이터/QA/UI/Export) 우선순위 리스트업 준비.
+    - **검증**: 분석/문서화 작업(코드 동작 변경 없음).
+
+- **[2026-02-11 19:18:14 KST]** P0~P2 일괄 구현(중간테스트 없이 최종검증) 완료
+    - **실패**:
+        1. 정본 승인 게이트가 실질적으로 단일뷰/후처리 의존이라 “4뷰 + KPI95” 하드게이트가 코드 계약으로 보장되지 않음.
+        2. OCR(외국어 텍스트 추출/번역/스키마화) 단계가 Step2 앞뒤에 분리되어 있지 않아 `overlayTextFacts` 신뢰도가 낮음.
+        3. Step7/8에서 템플릿 학습 산출물(`templates/runtime`)이 직접 사용되지 않음.
+        4. 쿠팡 업로드 전 자동 프리플라이트/성능 텔레메트리 대시보드가 부재.
+    - **조치**:
+        1. **P0**
+           - `src/services/pipeline/step2_5_master_gen.ts` 신설: de-text inpaint(FLUX Fill) + 4-view(front/side/back/detail) 생성 + masterGate 계산.
+           - `AssetPool` 계약 필드 `masterViews`, `masterGate` 추가 및 `runner.ts`에 Step2.5 편입.
+           - `ProductAnalysisModal` 하드게이트 UI 반영(4-view PASS/KPI95 PASS/HARD GATE OPEN), 미통과 시 승인 버튼 비활성화.
+        2. **P1**
+           - `src/services/pipeline/step2b_ocr.ts` 신설: OCR→번역→JSON 스키마화(`source/confidence/rawText/textBoxes/schema`) 후 metadata merge.
+           - `step7_brain2.ts`: 섹션별 `assetOrder(front/side/back/detail)` 명시 매핑 + 템플릿 클래스 매핑 + runtime templateId 바인딩.
+           - `step8_create.ts`: `pool.masterViews` 기반 섹션별 뷰 매핑 적용, `executeTemplate`/runtime definition 직접 연동.
+        3. **P2**
+           - `psdUtils.ts` 고도화: 섹션 폴더 내부를 역할별(Background/Product/Shadow/Effects/Text) 레이어 그룹 구조로 재구성.
+           - `src/utils/coupangPreflight.ts` 신설 + `useDownloadActions.ts` 연동: 해상도/중앙점유율/텍스트오염(vision QA) 자동 프리플라이트.
+           - `src/services/pipeline/telemetry.ts` 신설 + `runner.ts`/`AppRightPanel.tsx` 연동: 스텝별 시간/실패원인 텔레메트리 수집 및 우측 패널 대시보드 표시.
+        4. 타입/계약 확장
+           - `types.ts`에 `MasterView`, `MasterGateReport`, `PipelineTelemetryReport`, OCR 확장 필드 및 `pipelineFlags.masterViews/masterGate/telemetry` 추가.
+    - **검증**:
+        - `npm run typecheck` ✅
+        - `npm test -- --runInBand` ✅ (2 files, 9 tests passed)
+        - `npm run build` ✅ (빌드 성공, chunk size warning only)
+- **[2026-02-11 19:31:30 KST]** 정본 4뷰 영어 텍스트 오염 방지 패치
+    - **실패**: Master 4-view 생성 결과에 영어 문구(예: "Remove only text...")가 재삽입되어 승인 팝업에서 텍스트 오염이 발생.
+    - **조치**:
+        1. `src/services/pipeline/step2_5_master_gen.ts`
+           - de-text inpaint 프롬프트를 한국어 지시로 교체(문자/숫자/로고 생성 금지).
+           - `analyzeGeneratedImageQuality` 기반 `hasTextContamination` 검사 추가.
+           - Inpaint 결과/4-view 생성 결과에 텍스트·중문·워터마크 감지 시 해당 뷰를 즉시 fallback 처리.
+    - **검증**:
+        - `npm run typecheck` ✅
+        - `npm test -- --runInBand` ✅ (2 files, 9 tests passed)
+        - `npm run build` ✅ (빌드 성공, chunk size warning only)
+- **[2026-02-11 19:51:12 KST]** 정본 다양화(Nano 우선) + 폰트 자동 크기 보정 적용
+    - **실패**:
+        1. 정본 4뷰가 Flux 중심일 때 각도 다양성/파츠 정합이 약해지는 케이스가 존재.
+        2. 섹션 문구 길이에 따라 폰트가 과대/과소로 보이는 케이스가 존재.
+    - **조치**:
+        1. `src/services/apiService.ts`
+           - `generateNanoBananaView()` 신규 추가 (Master multi-view 전용): identity lock + no text/no typography 강제.
+        2. `src/services/pipeline/step2_5_master_gen.ts`
+           - 4뷰 생성 시 Nano view를 우선 시도하고 실패 시 Flux Redux fallback.
+        3. `src/services/pipeline/step8_create.ts`
+           - Kontext/Banana/Redux/Flux background 프롬프트에 `no text, no letters, no typography` 공통 강화.
+        4. `src/services/pipeline/step7_brain2.ts`
+           - 제목/불릿 길이 기반 폰트 자동 축소 로직 추가(타이포 레이아웃 안정화).
+    - **검증**:
+        - `npm run typecheck` ✅
+        - `npm test -- --runInBand` ✅ (2 files, 9 tests passed)
+        - `npm run build` ✅ (빌드 성공, chunk size warning only)
+- **[2026-02-11 19:56:38 KST]** 중국어/스튜디오 장비 배경 오염 차단 + 레이어 선택 미리보기 개선
+    - **실패**:
+        1. 배경 생성 결과에 중국어/워터마크/문자 오염이 유입됨.
+        2. HERO 배경이 "제품컷"이 아닌 스튜디오 장비(조명 스탠드) 배경으로 생성되는 케이스.
+        3. 우측 레이어 선택 UI가 `#index`만 보여 사용자 관점에서 프리뷰성이 부족함.
+    - **조치**:
+        1. `src/services/pipeline/step8_create.ts`
+           - 배경 생성 후 `analyzeGeneratedImageQuality`로 텍스트/중문/워터마크 오염 검출.
+           - 오염 시 FLUX_PRO strict no-text 재시도 1회, 재오염 시 기본 깨끗한 배경으로 강제 폴백.
+           - `product-photography` 엔진은 사실상 우회하고 Kontext 경로를 강제(스튜디오 장비 배경 억제).
+        2. `src/services/pipeline/step7_brain2.ts`
+           - HERO 생성 프롬프트를 “clean minimal backdrop, no studio gear” 방향으로 조정.
+        3. `src/components/panels/right/RightPanelInspector.tsx`
+           - 레이어 선택 드롭다운에 `label` 표기(`#index · 설명`) 추가.
+           - 선택된 이미지 미리보기 썸네일 블록 추가.
+           - 빈 선택값 처리 버그(`""`가 `0`으로 변환) 수정.
+    - **검증**:
+        - `npm run typecheck` ✅
+        - `npm test -- --runInBand` ✅ (2 files, 9 tests passed)
+        - `npm run build` ✅ (빌드 성공, chunk size warning only)
+- **[2026-02-11 20:06:20 KST]** 정본 4뷰 다양성/활용 강화(프롬프트 단독 의존 제거)
+    - **실패**:
+        1. 정본 4뷰 생성이 뷰당 단일 시도로 끝나 side/back/detail이 front와 거의 동일하거나 파츠 분리 이미지가 채택되는 케이스가 발생.
+        2. 프롬프트를 강하게 써도 후보 선택/중복제거 로직이 없어 “정본 다양성”이 구조적으로 보장되지 않음.
+    - **조치**:
+        1. `src/services/apiService.ts`
+           - `generateNanoBananaView()`에 `directive` 인자 추가.
+           - 프롬프트에 "single complete product, physically connected" 제약을 추가해 분리 파츠 생성 억제.
+        2. `src/services/pipeline/step2_5_master_gen.ts`
+           - 뷰별 다중 시도(최대 3회) + 카메라 지시문 세트(side/back/detail) 도입.
+           - 후보별 점수화 로직 추가: 
+             - front 대비 유사도 윈도우 점수,
+             - 알파 커버리지/연결요소(components) 점수,
+             - 기존 선택 뷰와 중복(similarity) 페널티.
+           - 뷰 생성을 순차 선택으로 변경하여(이미 선택된 뷰 기준) 중복 방지 반영.
+           - 점수 하한 미달 시 fallback 처리로 저품질 정본 유입 차단.
+    - **검증**:
+        - `npm run typecheck` ✅
+        - `npm test -- --runInBand` ✅ (2 files, 9 tests passed)
+        - `npm run build` ✅ (빌드 성공, chunk size warning only)
+- **[2026-02-11 20:11:23 KST]** 정본 다양성 강화 2차(실자산 활용 우선 + 생성 보조)
+    - **실패**:
+        1. side/back/detail이 front 한 장에서만 생성되어 “정본 활용 부족”과 중복 뷰 문제가 반복됨.
+        2. 프롬프트 강화만으로는 입력 자산의 뷰 다양성(원본 여러 컷)을 충분히 반영하지 못함.
+    - **조치**:
+        1. `src/services/pipeline/step2_5_master_gen.ts`
+           - 뷰별 실자산 후보 선택 로직 추가(`collectViewSourceCandidates`):
+             - viewType 힌트 + 품질점수 + hand/person/productDominant + 텍스트 오염 패널티 기반 정렬.
+           - 후보 소스에서 직접 정본 뷰 생성(`buildMasterViewFromSource`) 추가:
+             - source asset → birefnet cutout → white preview,
+             - 오염 감지 시 de-text inpaint 재시도,
+             - front 기준 점수화 통과 시 채택.
+           - 생성 루프를 “실자산 우선, 실패 시 Nano/Flux 생성” 하이브리드로 변경.
+           - sourceIndex별 best metadata 선택(`pickBestMetaForSource`)으로 bbox/뷰 힌트 정합 개선.
+        2. `src/services/apiService.ts`
+           - Nano view 프롬프트에 directive + "single complete product/physically connected" 제약 유지.
+    - **검증**:
+        - `npm run typecheck` ✅
+        - `npm test -- --runInBand` ✅ (2 files, 9 tests passed)
+        - `npm run build` ✅ (빌드 성공, chunk size warning only)
+- **[2026-02-11 20:18:20 KST]** WYSIWYG 타이포 편집 직관화(사이즈/볼드/정렬/문구 간결화)
+    - **실패**:
+        1. 우측 인스펙터에서 글자 크기/굵기/정렬 제어가 직관적이지 않아 빠른 수정(쿠팡용 카피 정리)이 어려움.
+        2. 문구가 길어져 오버플로우/가독성 저하가 발생해도 즉시 정리 버튼이 없음.
+    - **조치**:
+        1. `src/components/panels/right/RightPanelInspector.tsx`
+           - 타이포 퀵툴 추가: A-/A+, 볼드 토글, 좌/중/우 정렬 버튼.
+           - Weight 드롭다운(400/500/700/800) 추가.
+           - 제목/본문 "간결화" 버튼 추가(노이즈 단어 제거 + 길이/라인 축약).
+           - 입력값 클램프(폰트/행간)로 급격한 깨짐 방지.
+        2. `src/components/canvas/KonvaTextBlock.tsx`
+           - 굵기 해석 개선: `fontWeight`/`weight` 모두 지원, 700 이상 bold 렌더 반영.
+    - **검증**:
+        - `npm run typecheck` ✅
+        - `npm test -- --runInBand` ✅ (2 files, 9 tests passed)
+        - `npm run build` ✅ (빌드 성공, chunk size warning only)
+- **[2026-02-11 20:34:56 KST]** 콘솔 로그 원인 진단(답변 전용)
+    - **실패**:
+        1. `step5_assets.ts`에서 브라우저에서 `fal.storage.upload` 직접 호출 → `401 Unauthorized`.
+        2. 콜라주 확장 후 인덱스 불일치로 `step4_factory.ts`에서 `skip invalid assetIndex=10~14` 발생.
+        3. Master KPI에서 similarity가 낮아(`sim=31.9`) `pass95=false`, de-text inpaint도 오염 재삽입으로 fallback.
+    - **조치**: 사용자 요청이 "대답만"이라 코드 수정 없이 원인 식별 및 영향 범위만 확정.
+    - **검증**: 제공 로그 라인 직접 대조(`401`, `skip invalid assetIndex`, `MasterKPI pass95=false`, `de-text inpaint produced new text artifacts`).
+- **[2026-02-11 20:45:27 KST]** 파이프라인 중단 후 재시작(운영 복구)
+    - **실패**:
+        1. 장시간 처리/대기로 사용자 요청에 따라 현재 실행 세션 중단 필요.
+        2. 재시작 시 `npm run dev`가 `Port 9999 is already in use`로 즉시 실패(기존 웹 프로세스 잔존).
+    - **조치**:
+        1. 9999/8888 포트 리스너 프로세스 종료 시도 후(dev 세션 정리).
+        2. `Start-Process cmd /c "npm run dev"`로 백그라운드 재기동.
+        3. 포트 상태 확인으로 서비스 리스닝 검증.
+    - **검증**:
+        - `netstat -ano | findstr :9999` → LISTENING PID 21112 ✅
+        - `netstat -ano | findstr :8888` → LISTENING PID 22308 ✅
+- **[2026-02-11 20:54:25 KST]** 장시간 지연/401/인덱스 불일치 원인 코드패치 + 품질 게이트 완화
+    - **실패**:
+        1. `step5_assets.ts`에서 브라우저가 `fal.storage.upload`를 직접 호출해 `401 Unauthorized` 발생, anchor가 data URI로 남음.
+        2. 콜라주 확장 메타(`sourceFileIndex`)와 factory 입력 배열 인덱스 불일치로 `skip invalid assetIndex` 다수 발생.
+        3. BiRefNet master 게이트가 과도하게 엄격(유사도+임베딩 동시 고정)해서 불필요한 Nano salvation 3모드로 자주 진입, 속도/품질 악화.
+    - **조치**:
+        1. `src/services/pipeline/step5_assets.ts`
+           - FAL storage 업로드 제거, `uploadDataUriToGcs`로 통일(브라우저 401 경로 차단).
+           - 후보 자산 매핑을 `sourceFileIndex` 우선으로 변경(확장/원본 인덱스 정합).
+           - 기본 similarity threshold 완화(일반 0.55, detail 0.45, lifestyle 0.50)로 동일상품 풀 과도 탈락 완화.
+        2. `src/services/pipeline/step3_brain1.ts`
+           - refine instruction을 원본 source index 기준으로 집계/중복제거.
+           - master 후보 index를 `fileIndex/sourceFileIndex` 모두 대응하여 source 기준으로 재해석.
+        3. `src/services/pipeline/step4_factory.ts`
+           - instruction index가 비어도 metadata 기반 source 매핑으로 복구해 처리.
+           - master gate를 `similarity OR embedding` 조건으로 완화(`sim>=0.33` 또는 `embed>=0.38`).
+           - 결과 저장 인덱스를 resolved source index 기준으로 정리.
+    - **검증**:
+        - `npm run typecheck` ✅
+        - `npm test -- --runInBand` ✅ (2 files, 9 tests passed)
+        - `npm run build` ✅ (빌드 성공, chunk size warning only)
+- **[2026-02-11 21:03:33 KST]** 처리 UI 실시간 동기화 + 한글 진행 안내 + 디버그 로그 강화
+    - **실패**:
+        1. 메인 처리 오버레이가 "현재 무엇을 하는지"를 한국어로 충분히 설명하지 못하고, 로그도 1줄 요약만 보여 디버깅 가시성이 낮음.
+        2. 파이프라인 onProgress 메시지가 영어/혼합 표기로 표시되어 사용자 이해도 저하.
+    - **조치**:
+        1. `src/components/layout/ProcessingState.tsx` 전면 개편
+           - 단계별 한글 라벨/설명(`STAGE_META`) 추가.
+           - 실시간 진행 요약 카드(현재 단계/진행률/섹션 완료/실행중/오류/경과시간) 추가.
+           - 실시간 디버그 로그 패널 추가(시간/소스/상태/메시지 14건).
+           - 기존 단일 로그 1줄 표시 제거, 섹션 진행 썸네일 카드 유지/정리.
+        2. `src/hooks/usePipeline.ts`
+           - `localizeStatusMessage()` 추가: Step/상태 문구를 한국어 사용자 안내 문장으로 변환.
+           - runV68Pipeline onProgress에서 localized status를 UI/로그에 동기 반영(raw 메시지는 괄호로 보존).
+           - 섹션 진행 업데이트(`upsertSectionProgress`) 시 상태 전환/진행률 점프를 상세 로그로 자동 기록.
+           - 주요 영어 상태 문구(Initializing/Analyzing/Resuming/Launching/Regenerating 등) 한글화.
+        3. `src/components/layout/AppMegaLayout.tsx`
+           - 상단 상태 배지(stage code)를 한글 라벨로 매핑 표시.
+    - **검증**:
+        - `npm run typecheck` ✅
+        - `npm test -- --runInBand` ✅ (2 files, 9 tests passed)
+        - `npm run build` ✅ (빌드 성공, chunk size warning only)
+- **[2026-02-11 21:08:51 KST]** 처리 지연 완화 패치(Flash QA/OCR + OCR 대상 축소)
+    - **실패**:
+        1. 처리 초반(2% 구간)에서 OCR/QA가 Gemini Pro 우선 체인으로 다수 호출되어 대기시간 급증.
+        2. OCR이 모든 입력 소스에 수행되어(특히 long/detail 세트) 불필요한 API 호출이 누적.
+    - **조치**:
+        1. `src/services/apiService.ts`
+           - `analyzeGeneratedImageQuality()`를 Gemini fallback 체인 대신 Flash 단일 호출(+짧은 retry)로 변경.
+        2. `src/services/pipeline/step2b_ocr.ts`
+           - Step2B OCR 모델을 Flash 고정으로 변경.
+           - OCR 대상 선택 로직 추가: text signal 강한 source 우선 최대 4개, 없으면 상위 2개만 수행.
+           - 배치 동시성 3으로 조정해 병렬 처리 효율 개선.
+    - **검증**:
+        - `npm run typecheck` ✅
+        - `npm test -- --runInBand` ✅ (2 files, 9 tests passed)
+        - `npm run build` ✅ (빌드 성공, chunk size warning only)
+- **[2026-02-11 21:16:16 KST]** 분석우선(Analysis-First) 경로 적용: 누끼/세그멘트 호출 축소 + 재현 우선
+    - **실패**:
+        1. 기존 흐름은 센싱 단계에서 SAM2/BiRefNet clean-cut을 다수 호출해 지연/500 submit 리스크가 큼.
+        2. 사용자가 원하는 "제품 분석 먼저, 최대한 원형 재현"과 다르게 누끼 작업이 앞단에서 과도하게 수행됨.
+    - **조치**:
+        1. `src/services/pipeline/step2_sensing.ts`
+           - `ANALYSIS_FIRST_MODE`(기본 true) 도입.
+           - Top masterCuts 생성 시 clean-cut 대신 원본 기반 프리뷰/GCS URL로 즉시 구성(분석우선).
+           - detail clean-cut 추출 루프를 analysis-first에서 스킵.
+        2. `src/services/pipeline/step4_factory.ts`
+           - `ANALYSIS_FIRST_MODE`에서 non-master asset 누끼/복원을 건너뛰고 원본 유지.
+           - master asset에만 복원/검증 로직 집중.
+    - **검증**:
+        - `npm run typecheck` ✅
+        - `npm test -- --runInBand` ✅ (2 files, 9 tests passed)
+        - `npm run build` ✅ (빌드 성공, chunk size warning only)
+- **[2026-02-11 21:24:08 KST]** FAL 비용 급증 대응: Nano 호출 하드가드 + 저비용 모드 기본화
+    - **실패**:
+        1. Nano Banana가 Step4(3모드 병렬 salvation) + Step2.5(뷰당 다회 시도) + Step8 컨텍스트 생성 경로에서 중복 호출되어 단일 런 비용이 급증.
+        2. 사용자 체감상 "오래 걸리고 비용이 많이 나가는" 구간이 Nano 중심으로 집중됨.
+    - **조치**:
+        1. `src/services/core/costGuard.ts` 신설
+           - `VITE_FAL_LOW_COST_MODE`(기본 true), `VITE_MAX_NANO_CALLS_PER_RUN`, `VITE_MASTER_VIEW_ATTEMPTS` 등 비용 가드 정책 추가.
+           - 런타임 Nano 호출 카운터/차단(`canRunNano`, `noteNanoCall`) 추가.
+        2. `src/services/apiService.ts`
+           - `generateNanoBananaSalvation`, `generateNanoBananaView`에 비용 가드 적용(예산 초과 시 즉시 차단).
+        3. `src/services/pipeline/step4_factory.ts`
+           - Salvation을 병렬 3모드에서 **순차 + 조기중단**으로 변경.
+           - 저비용 모드에서는 `standard` 1회만 시도.
+        4. `src/services/pipeline/step2_5_master_gen.ts`
+           - 정본 뷰 생성 시도 횟수를 정책값으로 제어(`MASTER_VIEW_ATTEMPT_LIMIT`).
+           - 저비용 모드 기본: Nano master-view 비활성(`ENABLE_NANO_MASTER_VIEW=false`), Flux Redux 우선.
+        5. `src/services/pipeline/step8_create.ts`
+           - 저비용 모드에서 Nano 배경 경로 비활성화(`wantsBanana` 차단).
+        6. `.env.local`
+           - 즉시 절감 기본값 적용:
+             - `VITE_FAL_LOW_COST_MODE=true`
+             - `VITE_ENABLE_NANO_MASTER_VIEW=false`
+             - `VITE_ALLOW_AGGRESSIVE_SALVATION=false`
+             - `VITE_MASTER_VIEW_ATTEMPTS=1`
+             - `VITE_MAX_NANO_CALLS_PER_RUN=2`
+    - **검증**:
+        - `npm run typecheck` ✅
+        - `npm test -- --runInBand` ✅ (2 files, 9 tests passed)
+        - `npm run build` ✅ (빌드 성공, chunk size warning only)
+- **[2026-02-11 21:47:24 KST]** “쓸 수 있는 결과 우선” 긴급 품질모드 적용 (생성 랜덤성 축소 + 텍스트 오버플로우 안정화)
+    - **실패**:
+        1. 생성 배경/다각도 변형이 랜덤하게 깨져 상세페이지로 쓰기 어려운 결과물이 반복됨.
+        2. 사용자는 완전자동보다 “편집 가능한 준수 결과”를 원하나, 현재는 자동 생성 실패가 전체 품질을 무너뜨림.
+    - **조치**:
+        1. `src/services/core/costGuard.ts`
+           - `USABLE_OUTPUT_MODE`, `FRONT_ONLY_MASTER_USAGE` 플래그 추가(기본 true).
+        2. `src/services/pipeline/step2_5_master_gen.ts`
+           - Front-only 모드 시 side/back/detail을 생성 호출 없이 front 자산으로 안정 채움(4-view 계약 유지, 랜덤 생성 리스크 제거).
+        3. `src/services/pipeline/step8_create.ts`
+           - Usable 모드에서 AI 배경 생성 경로를 스킵하고 섹션 타입별 결정적(Deterministic) 배경 캔버스 생성.
+           - 제품 배치 시 `front` 뷰만 사용하도록 고정해 깨진 다각도 노출 제거.
+        4. `src/components/canvas/KonvaTextBlock.tsx`
+           - 폰트 오토핏 로직을 실제 폭 측정 기반(캔버스 measure)으로 교체해 텍스트 overflow 빈도 감소.
+        5. `.env.local`
+           - `VITE_USABLE_OUTPUT_MODE=true`
+           - `VITE_FRONT_ONLY_MASTER_USAGE=true`
+    - **검증**:
+        - `npm run typecheck` ✅
+        - `npm test -- --runInBand` ✅ (2 files, 9 tests passed)
+        - `npm run build` ✅ (빌드 성공, chunk size warning only)
+- **[2026-02-11 22:12:16 KST]** 정본 품질점수 0 오탐 방지 패치 (불필요 Nano Salvation 차단)
+    - **실패**:
+        1. `Final Master Review`에서 정본이 시각적으로 정상이어도 `step4_factory` 품질점수가 0으로 떨어져 `BiRefNet Failed Gate`가 발생.
+        2. 유사도/임베딩은 매우 높은데(score=0, sim≈0.90, emb≈0.95)도 품질게이트가 막혀 Nano Salvation으로 불필요 진입(비용/시간 증가).
+    - **조치**:
+        1. `src/services/pipeline/step4_factory.ts`
+           - QA 오탐 보정 규칙 추가:
+             - `score<=5` 이면서 `similarity>=0.82` 또는 `embedding>=0.90`이면 QA 미스리드로 판정.
+             - 이 경우 `effectiveQuality=70`으로 보정해 게이트 판정.
+           - 보정 발생 시 콘솔에 명시 로그 출력.
+    - **검증**:
+        - `npm run typecheck` ✅
+        - `npm test -- --runInBand` ✅ (2 files, 9 tests passed)
+        - `npm run build` ✅ (빌드 성공, chunk size warning only)
+- **[2026-02-11 22:25:24 KST]** 종합 개선(P0+P1+P2) 일괄 반영: 비용/품질/게이트/타이포 운영모드 정렬
+    - **실패**:
+        1. 저비용 안전모드에서 결과가 단조롭고(전 섹션 동일 배경/동일 뷰) 쿠팡형 섹션 다양성이 부족.
+        2. Nano Salvation 진입 조건이 넓어 identity가 충분한 케이스도 재생성으로 비용/시간 손해.
+        3. KPI95 단일 게이트만으로는 “출고 가능한 결과(usable)”와 “고급 품질(strict)” 운영이 분리되지 않음.
+        4. 제목/설명 타이포 규칙이 섹션 생성 시 강제되지 않아 문구 길이/가독성 편차 발생.
+    - **조치**:
+        1. `src/services/core/costGuard.ts`
+           - 운영 플래그 확장: `MASTER_GATE_MODE(strict95|usable)`, `USABLE_OUTPUT_AI_SECTIONS`.
+           - 정책 로그 강화(게이트 모드/AI 허용 섹션 포함).
+        2. `src/services/pipeline/step8_create.ts`
+           - `USABLE_OUTPUT_MODE`에서도 지정 섹션(HERO)만 AI 배경 허용, 나머지는 deterministic 배경 유지.
+           - `FRONT_ONLY_MASTER_USAGE` 기준으로만 front 고정 적용(이제 모드별 제어 가능).
+        3. `src/services/pipeline/step4_factory.ts`
+           - Nano Salvation 진입 조건 강화: cutout 미확보 또는 (저품질+저유사도+저임베딩)일 때만 실행.
+           - identity 강한 경우 salvation 스킵.
+        4. `src/utils/masterQualityKpi.ts`, `src/types.ts`, `src/services/pipeline/step2_5_master_gen.ts`, `src/services/pipeline/step5_assets.ts`
+           - KPI 이원화: `pass95` + `passUsable` 도입.
+           - masterGate에 `kpiPassUsable`, `gateMode` 반영, 게이트 판정 모드화.
+        5. `src/components/modals/ProductAnalysisModal.tsx`, `src/hooks/usePipeline.ts`
+           - 모달/로그에 KPI95 + KPI-USABLE + GATE MODE 표시.
+           - KPI 로그에 usable 상태 병기.
+        6. `src/services/pipeline/step7_brain2.ts`, `src/components/panels/right/RightPanelInspector.tsx`
+           - 타이포 강제 규칙 반영(제목 60대, 자간 음수, 행간 압축, 불릿 길이 제한/최대 개수 제한).
+           - 기본 인스펙터 타이포 프리셋을 쿠팡형 가독성 기준으로 조정.
+        7. `.env.local`
+           - 실운영 기본값 조정:
+             - `VITE_FRONT_ONLY_MASTER_USAGE=false`
+             - `VITE_MASTER_GATE_MODE=usable`
+             - `VITE_USABLE_OUTPUT_AI_SECTIONS=HERO`
+    - **검증**:
+        - `npm run typecheck` ✅
+        - `npm test -- --runInBand` ✅ (2 files, 9 tests passed)
+        - `npm run build` ✅ (빌드 성공, chunk size warning only)
+- **[2026-02-11 22:29:27 KST]** 텍스트 자동배치 개선: 이미지 여백 우선 배치 + WYSIWYG 수동수정 유지
+    - **실패**:
+        1. 섹션 생성 시 텍스트가 제품 위로 겹쳐 가독성이 떨어지고, “이미지 여백 활용” 요구를 만족하지 못함.
+        2. 자동배치가 있어도 사용자가 드래그/수정 가능한 편집 흐름이 유지되어야 함.
+    - **조치**:
+        1. `src/services/pipeline/step8_create.ts`
+           - `optimizeTextBlocksForWhitespace()` 추가:
+             - 제품 레이어 점유 영역(role=product) 계산
+             - 후보 텍스트 영역(상단 밴드/좌측/우측/하단) 중 free-ratio 기반 최적 선택
+             - TITLE/COPY/BULLETS/CAPTION을 선택 영역 내로 재배치(폭/높이/정렬/폰트 기본값 포함)
+           - 섹션 이미지 레이어 구성 직후 자동배치 적용:
+             - `section.textBlocks = optimizeTextBlocksForWhitespace(section).textBlocks`
+        2. 편집 가능성 유지
+           - 기존 Konva 드래그/사이즈 조절 경로를 변경하지 않아, 자동배치 후 사용자 수동이동/스타일수정 그대로 가능.
+    - **검증**:
+        - `npm run typecheck` ✅
+        - `npm test -- --runInBand` ✅ (2 files, 9 tests passed)
+        - `npm run build` ✅ (빌드 성공, chunk size warning only)
+- **[2026-02-11 22:37:57 KST]** 정본이 인포그래픽(중문 텍스트 포함)로 고정되는 문제 보정: Step3 앵커 재선정 스코어 도입
+    - **실패**:
+        1. Sensing top 후보가 인포그래픽 성격 이미지를 포함하면, Step3 master anchor가 텍스트 오염 이미지로 고정되어 Final Master가 4뷰 PASS라도 KPI-USABLE FAIL로 잠금.
+        2. 결과적으로 “스텝이 많아서”가 아니라 “잘못된 앵커 선택”이 체인 전체를 오염시킴.
+    - **조치**:
+        1. `src/services/pipeline/runner.ts`
+           - `pickMasterCandidateIndex()` 추가.
+           - Step2B(OCR) 이후 metadata 기준으로 master 후보를 재평가:
+             - 가점: `qualityScore`
+             - 감점: `hasLargeOverlay`, `hasChinese`, `hasNonKoreanText`, `detectedText 길이`, `hasChineseText`, `hasWatermark`, `hasHand/hasPerson`, `isProductDominant=false`
+           - `planRefinement()`에 전달되는 `masterCandidateIndex`를 Sensing fallback 대신 재선정 결과로 사용.
+    - **검증**:
+        - `npm run typecheck` ✅
+        - `npm test -- --runInBand` ✅ (2 files, 9 tests passed)
+        - `npm run build` ✅ (빌드 성공, chunk size warning only)
+- **[2026-02-11 22:45:57 KST]** 선반영 강화: Step2 QuickTag에 텍스트/중문 신호 추가 + 마스터 후보 필터 강화
+    - **실패**:
+        1. 초기 Sensing 단계에서 텍스트 오염 여부를 거의 보지 않아 인포그래픽 컷이 master 후보로 들어갈 수 있었음.
+        2. 결과적으로 뒤 단계에서 KPI fail/게이트 잠금이 반복되어 사용자 체감이 “스텝 과분화”처럼 보임.
+    - **조치**:
+        1. `src/services/pipeline/step2_sensing.ts`
+           - QuickTag 스키마 확장: `hasTextOverlay`, `hasChinese`, `textDensity` 추가.
+           - QuickTag prompt에 텍스트 오버레이/중문 판정 규칙 명시.
+           - meta 반영:
+             - `overlayTextFacts.hasLargeOverlay/hasChinese/hasNonKoreanText` 선반영
+             - `issues.hasChineseText` 선반영
+           - 마스터 후보 필터 강화:
+             - strict 후보에서 `hasLargeOverlay`, `hasChinese` 제외
+             - fallback 순서도 `noHandClean` 우선으로 조정
+    - **검증**:
+        - `npm run typecheck` ✅
+        - `npm test -- --runInBand` ✅ (2 files, 9 tests passed)
+        - `npm run build` ✅ (빌드 성공, chunk size warning only)
+- **[2026-02-11 22:54:07 KST]** 동일 4뷰(복제 정본) 승인 방지 + 다각도 재시도 여유 확보
+    - **실패**:
+        1. Final Master에서 side/back/detail이 front 복제 수준이어도 `MODE USABLE`에서 HARD GATE OPEN이 되어 승인 가능한 케이스 확인.
+        2. 저비용 설정(`attempts=1`, nano master off)으로 다각도 생성 실패 시 fallback 복제가 잦음.
+    - **조치**:
+        1. `src/services/pipeline/step2_5_master_gen.ts`
+           - 게이트에 다양성 검증 추가:
+             - `MASTER_DIVERSITY_LOW` (preview unique < 3)
+             - `MASTER_DIVERSITY_SOURCE_WEAK` (non-fallback view < 2)
+           - 동일 복제 4뷰는 게이트 잠금되도록 변경.
+        2. `.env.local`
+           - 다각도 품질 보강을 위한 설정 상향:
+             - `VITE_ENABLE_NANO_MASTER_VIEW=true`
+             - `VITE_MASTER_VIEW_ATTEMPTS=2`
+             - `VITE_MAX_NANO_CALLS_PER_RUN=4`
+    - **검증**:
+        - `npm run typecheck` ✅
+        - `npm test -- --runInBand` ✅ (2 files, 9 tests passed)
+        - `npm run build` ✅ (빌드 성공, chunk size warning only)
+- **[2026-02-11 22:59:03 KST]** “정본 4개 확보” 목적 강화: 저품질 후보도 다양성 우선 재시도 허용
+    - **실패**:
+        1. 동일 소스 복제로 4뷰 수량은 맞지만 실질 다각도 확보가 안 되는 케이스 지속.
+        2. source/synth 점수 컷이 높아 usable 모드에서 후보가 과도 탈락, fallback(복제)로 회귀.
+    - **조치**:
+        1. `src/services/pipeline/step2_5_master_gen.ts`
+           - usable 모드에서는 후보 최소점수 완화:
+             - source view: `62 -> 50`
+             - synth view: `58 -> 45`
+           - 다양성 회복 루프 추가:
+             - `uniquePreview<3` 또는 `nonFallback<2`면 side/back/detail 강제 재합성(추가 attemptBoost).
+             - 재시도 결과를 masterViews에 재주입 후 diversity 로그 출력.
+    - **검증**:
+        - `npm run typecheck` ✅
+        - `npm test -- --runInBand` ✅ (2 files, 9 tests passed)
+        - `npm run build` ✅ (빌드 성공, chunk size warning only)
+- **[2026-02-11 23:08:02 KST]** SAM2 bbox 포맷 혼선 수정: 픽셀/정규화(0..1, 0..1000) 자동 판별 + 클램프
+    - **실패**:
+        1. 콘솔에서 `SAM2 Parsed Pixels`가 원본 해상도를 벗어나는 좌표(예: `y_max > imageHeight`)로 계산되어 세그멘트 품질이 급락.
+        2. `Factory` 단계에서 low gate 후 SAM2 backup이 비정상 bbox를 받아 정본 품질이 흔들림.
+    - **조치**:
+        1. `src/services/apiService.ts`
+           - `removeBg()`의 SAM2 bbox 변환 로직 개선:
+             - bbox 입력을 자동 판별(0..1 정규화 / 0..1000 정규화 / 픽셀 좌표)
+             - 이미지 경계 내로 min/max 클램프
+             - width/height 0 방지 보정
+           - 디버그 로그에 bbox 모드/픽셀값 출력 강화.
+        2. `src/services/pipeline/step4_factory.ts`
+           - `toPixelRect()`를 동일 규칙(0..1, 0..1000, pixel)으로 확장.
+           - bbox 소스 우선순위를 `productBBox` > `boundingBox`로 변경해 상품 박스 우선 사용.
+    - **검증**:
+        - `npm run typecheck` ✅
+        - `npm test -- --runInBand` ✅ (2 files, 9 tests passed)
+        - `npm run build` ✅ (빌드 성공, chunk size warning only)
+- **[2026-02-11 23:10:25 KST]** Step4 Salvation 스킵-실패 로그/동작 불일치 수정
+    - **실패**:
+        1. `BiRefNet Failed Gate` 직후 `Salvation skipped (identity strong)`가 출력되는데도, 이어서 `All Salvation Attempts Failed` 및 `Emergency Fallback`으로 강제 전환됨.
+        2. 실제로는 salvation을 시도하지 않았는데 실패 처리되어 원본 크롭으로 내려가 품질 일관성이 깨짐.
+    - **조치**:
+        1. `src/services/pipeline/step4_factory.ts`
+           - salvation 스킵 시(`shouldTrySalvation=false`) `cutoutUrl`이 있으면 즉시 후보로 채택하도록 수정.
+           - `All Salvation Attempts Failed` 로그/처리는 `shouldTrySalvation=true`일 때만 실행되도록 분기 정리.
+           - 결과: “스킵했는데 실패 처리”되는 모순 제거, 불필요한 emergency fallback 방지.
+    - **검증**:
+        - `npm run typecheck` ✅
+        - `npm test -- --runInBand` ✅ (2 files, 9 tests passed)
+        - `npm run build` ✅ (빌드 성공, chunk size warning only)
+- **[2026-02-11 23:13:10 KST]** Final Master 중문 오염/복제 4뷰 고착 개선: Front 재앵커 + 소스 후보 정렬 강화
+    - **실패**:
+        1. Final Master에서 front/side/back/detail이 동일 인포그래픽(중문 텍스트 포함)으로 반복되어 `MASTER_DIVERSITY_LOW`, `MASTER_DIVERSITY_SOURCE_WEAK`, `MASTER_KPI_USABLE_FAIL`가 지속.
+        2. 기존 front가 텍스트 오염인데 de-text 실패 시에도 같은 front를 계속 기준으로 써서 이후 뷰 생성이 fallback 복제로 고착됨.
+    - **조치**:
+        1. `src/services/pipeline/step2_5_master_gen.ts`
+           - `isTextHeavyMeta()` 추가(중문/대형오버레이/긴 텍스트 감지).
+           - `collectViewSourceCandidates()`를 clean-source 우선 정렬로 변경(텍스트 과다 소스 후순위).
+           - `collectFrontSourceCandidates()` 신설: front 재선정 전용 후보 스코어링.
+           - `buildFrontViewFromSource()` 신설: 대체 front 소스에서 cutout/white preview 생성 후 텍스트 오염 재검증.
+           - `finalizeMasterGeneration()` 개선:
+             - front de-text 실패 또는 front 오염 감지 시 **front source 재앵커** 수행.
+             - 재앵커 성공 시 `pool.master.sourceIndex` 갱신.
+             - 이후 side/back/detail 후보 탐색이 새 front source 기준으로 동작.
+           - front 초기 removeBg bbox를 `productBBox` 우선으로 수정.
+    - **검증**:
+        - `npm run typecheck` ✅
+        - `npm test -- --runInBand` ✅ (2 files, 9 tests passed)
+        - `npm run build` ✅ (빌드 성공, chunk size warning only)
+- **[2026-02-11 23:55:09 KST]** P0 1차 반영: 멀티소스 정본 우선(MPR), 오염 소스 하드배제, 게이트 분리, 단계명 정렬
+    - **실패**:
+        1. 오염된 단일 앵커가 정본 기준으로 고정되어 4뷰 다양성/usable KPI가 연쇄 실패.
+        2. 게이트 사유가 한 줄 `reasons`에만 섞여 identity/diversity/quality 충돌 원인 추적이 어려움.
+        3. 사용자 진행문구는 Step2.5 표기인데 실제 실행은 Step5 이후라 인지 혼선 발생.
+    - **조치**:
+        1. `src/services/pipeline/step2_5_master_gen.ts`
+           - `VITE_HARD_EXCLUDE_TEXT_HEAVY_SOURCES`(기본 true) 추가.
+           - side/back/detail source 후보 선정 시 텍스트 과다 소스를 clean 후보가 있을 때 하드 배제.
+           - front 재구성 로직을 단일 앵커 의존에서 **멀티소스 통합 선택**(`selectBestFrontFromSources`)으로 변경.
+           - 진행 메시지를 Step6/8 기준으로 정렬(`Step 6/8: ...`).
+           - 게이트를 `identity/diversity/quality` 3축으로 분리 계산하여 `checks`에 기록.
+        2. `src/types.ts`
+           - `MasterGateReport.checks` 타입 추가(세부 pass/reason 구조화).
+        3. `src/components/modals/ProductAnalysisModal.tsx`
+           - 배지에 `IDENTITY / DIVERSITY / QUALITY` PASS/FAIL 표시 추가.
+        4. `src/services/pipeline/runner.ts`
+           - master 후보 선택 시 text-heavy 하드 우선 배제(clean 우선).
+           - telemetry/progress 단계명 정렬: `STEP6_MASTER_GEN`, `Step 6/8`.
+        5. `src/hooks/usePipeline.ts`
+           - 진행상태 로컬라이즈/스테이지 매핑에 `Step 6/8` 반영.
+        6. `src/services/pipeline/step5_assets.ts`
+           - 초기 gate placeholder에도 checks 기본값 추가.
+        7. `MODEL_SCHEMAS.md`
+           - 실제 실행 순서 테이블을 Step6 master-gen 기준으로 수정.
+           - SAM3 표기를 제거하고 현재 코드 기준(SAM2)으로 정정.
+           - 고정폴백 체인이 아닌 분기형 폴백 규칙으로 문구 수정.
+    - **검증**:
+        - `npm run typecheck` ✅
+        - `npm test -- --runInBand` ✅ (2 files, 9 tests passed)
+        - `npm run build` ✅ (빌드 성공, chunk size warning only)
+        - `npx tsx tools/run-gst.cjs "C:\Users\PC\Downloads\v68 v.20\GST2"` ✅
+          - input 3장(콜라주 확장 포함 4 분석)
+          - `masterCuts=2`, `FAIL-A(empty masterCuts)=false`, `data:url remains=false`
+          - 리포트: `runs/gst/gst_step2_report.json`
+
+- **[2026-02-12 00:02 KST]** V68 하이브리드 파이프라인 최신 SOTA 모델 정지안 확정
+    - **목표**: 비싼 "Ultra" 계열을 배제하고 Flux 2.0 세대의 고성능/가성비 모델(Flux 2 Pro)로 파이프라인 전면 교체.
+    - **결정 내용**:
+        1. **누끼(Extraction)**: `birefnet/v2` → **`fal-ai/ben/v2/image`** (엣지 디테일 보존율 극대화)
+        2. **수정(Salvation)**: `nano-banana` → **`fal-ai/flux-2-pro/edit`** (문맥 기반 자연스러운 인페인팅)
+        3. **변형(Variation)**: `flux-pro/v1.1/redux` → **`fal-ai/flux-2-pro`** (2.0 엔진 기반 Img2Img)
+        4. **생성(Create)**: `flux-pro/v1.1` → **`fal-ai/flux-2-pro`** (4MP 초고해상도 실사급 퀄리티)
+    - **전략**:
+        - 1.1 Ultra의 높은 비용 대비 성능 우위를 점하는 Flux 2 Pro 라인업으로 단일화하여 톤앤매너 일관성 확보.
+        - 배경 제거 엔진을 `ben/v2`로 업그레이드하여 에셋의 초기 품질 상향 평준화.
+    - **산출물**: `docs/V68_SOTA_PLAN.md` 생성 완료.
+
+
+- **[2026-02-12 00:05 KST]** V68 SOTA 모델 기술 스펙(API Schema) 정의 완료
+    - **내용**: `BEN v2`, `Flux 2 Pro`, `Flux 2 Pro Edit` 모델의 정확한 Input/Output JSON 스키마 및 호출 파라미터 확정.
+    - **산출물**: `docs/V68_SOTA_TECH_SPEC.md` 생성. 실코드 반영 전 기술적 무결성 검토 완료.
+
+- **[2026-02-12 00:03:18 KST]** GST2(3장) 기준 정본 4뷰 샘플 산출/저장
+    - **실패**:
+        1. 기존 `tools/run-gst.cjs`는 Step2 sensing 리포트 전용이라 4뷰 최종 정본 이미지를 직접 생성/저장하지 않음.
+    - **조치**:
+        1. `tools/gen-gst2-master4.ts` 실행:
+           - `runs/gst/gst_step2_report.json`의 base master cut을 기준으로 Nano view(`side/back/detail`) 생성.
+           - 결과 URL을 `runs/gst2_master4/master4_urls.json`에 저장.
+        2. `tools/download-gst2-master4.ts` 실행:
+           - 생성 URL을 로컬 파일로 다운로드.
+           - 산출물: `runs/gst2_master4/front.jpg`, `side.png`, `back.png`, `detail.png`.
+    - **검증**:
+        - `npx tsx tools/gen-gst2-master4.ts` ✅
+        - `npx tsx tools/download-gst2-master4.ts` ✅
+        - 파일 존재 확인 ✅ (`runs/gst2_master4`)
+- **[2026-02-12 00:04:16 KST]** 산출 스크립트 추가 후 타입 안정성 재검증
+    - **실패**: 없음(예방 검증).
+    - **조치**: `npm run typecheck` 재실행.
+    - **검증**: `npm run typecheck` ✅
+- **[2026-02-12 00:11:35 KST]** SOTA 문서 2종 검토 + 최신 스키마 적합성 교차확인
+    - **실패**:
+        1. `docs/V68_SOTA_TECH_SPEC.md` 일부 입력 스키마가 실제 fal API 문서와 다를 가능성 확인(그대로 적용 시 422 리스크).
+        2. 특히 `ben/v2/image`의 `background_color`, `flux-2-pro/edit`/`flux-2-pro`의 `num_inference_steps`/`guidance_scale` 고정 필드 표기는 엔드포인트별 지원 불일치 가능.
+    - **조치**:
+        1. 문서 내용 검토 완료(`V68_SOTA_PLAN.md`, `V68_SOTA_TECH_SPEC.md`).
+        2. fal 공식 docs로 최신 엔드포인트 존재/입력필드 교차검증 수행.
+        3. 결론: 방향(Flux2/BEN 전환)은 타당하나, 기술스펙은 호출 전 최종 스키마 재동기화 필요.
+    - **검증**:
+        - 로컬 문서 읽기 완료 ✅
+        - 웹 교차검증 완료 ✅ (fal 공식 docs)
+- **[2026-02-12 00:46:25 KST]**
+  - 실패:
+    - GST2(3장) 기준 MasterLock 테스트에서 `MASTER_IDENTITY_SIM_LT_62`, `MASTER_IDENTITY_ALPHA_LT_45`, `MASTER_KPI_USABLE_FAIL`로 게이트 미통과.
+    - Node 스크립트 환경에서 브라우저 전용 API(`Image`, `FileReader`) 의존 경로가 경고로 다수 발생.
+  - 조치:
+    - 사용자 요청한 P0 1/2/3 우선 실행 상태에서, `tools/run-gst-masterlock.ts`로 3장(`GST2`) E2E 체인 테스트 수행.
+    - 실행 전 환경변수로 `VITE_FRONT_ONLY_MASTER_USAGE=false`, `VITE_ENABLE_NANO_MASTER_VIEW=true` 적용해 4뷰 생성 경로 강제 검증.
+    - 결과물 4뷰(`runs/gst2_masterlock/front.jpg|side.jpg|back.jpg|detail.jpg`)와 리포트(`masterlock_report.json`) 저장 완료.
+  - 검증:
+    - 명령: `npx tsx tools/run-gst-masterlock.ts "C:\Users\PC\Downloads\v68 v.20\GST2"` ✅
+    - 산출물: 4뷰 파일 생성 ✅, 리포트 생성 ✅
+    - 판정: 4뷰는 생성됐지만 게이트는 FAIL(정체성/alpha/KPI 축) ❌
+- **[2026-02-12 00:52:53 KST]**
+  - 실패:
+    - 사용자 체감상 처리 시간이 과도하게 길어 "누끼(Factory) 생략" 요구 발생.
+  - 조치:
+    - `src/services/pipeline/runner.ts`에 고속 모드 플래그 추가:
+      - `VITE_SKIP_FACTORY_REFINEMENT=true`면 Step4 Factory(`executeRefinement`)를 스킵.
+      - 스킵 시 `refinedAssets`는 원본 정규화 이미지(`dataUri`)로 전달해 Step5/6 계속 진행.
+      - 고속 모드에서는 `strictMasterGate`를 자동 완화(정본 게이트 강제 차단 방지).
+    - 진행 메시지에 고속 모드 문구 추가: `No-Cutout Fast Path`.
+  - 검증:
+    - `npm run typecheck` ✅
+    - `npm test -- --runInBand` ✅ (2 files, 9 tests)
+    - `npm run build` ✅
+- **[2026-02-12 01:06:18 KST]**
+  - 실패: 없음 (요청사항: 해외 SaaS 대비 구조 변경 시 쿠팡용 완료 예상 기간 산정).
+  - 조치:
+    - 현재 코드베이스 기준으로 단계별(빠른 사용가능/운영안정/해외 SaaS 유사 수준) 일정 추정치 산정.
+    - 범위: 멀티소스 재구현, 템플릿/타이포 자동배치, 실패컷 재시도, 비용/속도 운영가드.
+  - 검증:
+    - 현행 파이프라인 상태와 최근 GST2 테스트 결과(masterlock_report)를 기반으로 일정 추정 일관성 점검 완료.
+- **[2026-02-12 01:07:42 KST]**
+  - 실패: 없음 (요청사항: 스코어링 없이 멀티소스 취합 기반 정본 생성이 왜 어려운지 설명).
+  - 조치:
+    - 멀티소스 충돌 요인(옵션 혼재/가림/원근 왜곡/텍스트가림)에 대해 설명 기준 정리.
+    - 점수체계를 전면 배제하지 않고, 룰 기반(이진 필터+다수결)로 단순화하는 대안 제시.
+  - 검증:
+    - 현재 파이프라인 실패사유(앵커 오염/다양성 부족/정체성 실패)와 설명 논리 정합성 확인.
+- **[2026-02-12 01:09:24 KST]**
+  - 실패: 없음 (요청사항: 정본 청결 기준 및 쿠팡 상세페이지 구조화 설명).
+  - 조치:
+    - 정본 품질 기준(무텍스트/무워터마크/SKU 일치/4뷰 일관) 정리.
+    - 쿠팡형 상세페이지 섹션 구조(히어로→USP→디테일→사용컷→스펙→아웃트로)와 타이포/레이아웃 기본 규칙 요약.
+  - 검증:
+    - 현재 프로젝트 목표(정본 기반 템플릿 합성)와 구조화 설명의 일치성 확인.
+- **[2026-02-12 01:16:01 KST]**
+  - 실패:
+    - UI 테스트 전 단계에서 체감 처리시간 과다(특히 Step2/Step6의 다중 추론 및 재시도 루프).
+  - 조치:
+    - `src/services/core/costGuard.ts`
+      - `VITE_SAAS_FAST_MODE` 추가(기본: lowCost 모드면 true).
+      - Fast 모드에서 `MASTER_VIEW_ATTEMPTS` 기본값 1로 축소.
+      - CostGuard 로그에 `saasFast` 상태 노출.
+    - `src/services/pipeline/step2_sensing.ts`
+      - Fast 모드에서 확장 자산 상한 적용: `VITE_FAST_SENSING_MAX_ASSETS` (기본 8).
+      - QuickTag 동시성 상향(6→8) 및 detail 후보 수 축소(analysis-first 기준 1개).
+    - `src/services/pipeline/step2b_ocr.ts`
+      - Fast 모드에서 OCR 대상 수/동시성 축소(우선 소스 1~2개, concurrency=2).
+    - `src/services/pipeline/step2_5_master_gen.ts`
+      - Fast 모드에서 텍스트 오염 QA(원격 비전 검사) 및 de-text inpaint 우회.
+      - 뷰 합성 시도 횟수 1회 강제.
+      - 소스 미확보 시 side/back/detail은 front 기반 fallback 즉시 생성(합성 호출 최소화).
+      - diversity recovery 재시도 루프 Fast 모드에서 비활성화.
+    - `src/services/pipeline/runner.ts`
+      - Fast 모드(`VITE_SAAS_FAST_MODE=true`)에서는 strict master gate 강제 비활성화.
+  - 검증:
+    - `npm run typecheck` ✅
+    - 사용자 요청에 따라 장시간 CLI E2E는 미실행, UI 경로에서 후속 검증 예정.
+- **[2026-02-12 01:18:47 KST]**
+  - 실패:
+    - 사용자 요구: CLI 장시간 검증 중단, UI 경로 테스트 전제로 속도 우선 패치 필요.
+  - 조치:
+    - `.env.local`에 Fast 기본값 반영:
+      - `VITE_SAAS_FAST_MODE=true`
+      - `VITE_FAST_SENSING_MAX_ASSETS=8`
+      - `VITE_SKIP_FACTORY_REFINEMENT=true`
+    - Fast 모드에서 단계별 호출량 축소(이미 반영된 코드)로 SaaS형 체감 속도 최적화 경로 고정.
+    - `docs/V68_SOTA_PLAN.md`에 Fast Mode 운영 플래그/동작 추가 문서화.
+  - 검증:
+    - `npm run typecheck` ✅ (코드 컴파일 검증 완료)
+    - 사용자 요청에 따라 장시간 CLI E2E/골든셋 테스트는 미실행(UI에서 후속 검증).
+- **[2026-02-12 01:22:25 KST]**
+  - 실패:
+    - Fast 모드에서도 ProductAnalysisModal 승인 버튼이 `masterGate.pass=false`면 잠기는 UX 병목 확인.
+  - 조치:
+    - `src/services/pipeline/step2_5_master_gen.ts`의 `buildGate()` 보정:
+      - `VITE_SAAS_FAST_MODE=true`일 때 `hasFourViews && front 존재`이면 hard gate를 OPEN 처리.
+      - Fast 모드에서는 `reasons`를 비워 승인 블로킹 해제.
+  - 검증:
+    - `npm run typecheck` ✅
+    - UI 승인/편집 진입은 사용자 브라우저 테스트 예정.
+- **[2026-02-12 01:28:31 KST]**
+  - 실패: 없음 (요청사항: UI 테스트 로그 수집 템플릿 사용법 즉시 안내).
+  - 조치:
+    - DevTools에서 필요한 지표(총시간, 단계별, submit/status 건수, 상위 지연 요청, 콘솔 에러, 모달 상태)를 어디서 추출하는지 절차 안내.
+    - 사용자가 바로 붙여넣을 수 있는 간단 입력 폼 제공.
+  - 검증:
+    - 사용자 제공 스크린샷 기준으로 현재 수집 가능한 항목과 추가 필요 항목을 구분해 전달.
+- **[2026-02-12 01:30:56 KST]**
+  - 실패:
+    - UI 콘솔에서 Sensing 단계 `POST /api/gemini/generateContent 500` 발생 후 fallback 동작(불필요 지연/로그 노이즈) 확인.
+  - 조치:
+    - `src/services/core/geminiClient.ts`
+      - Fast 모드 체인 분기 추가: `VITE_SAAS_FAST_MODE=true`일 때 Flash 우선.
+      - `VITE_FAST_SKIP_GEMINI_PRO=true`면 Pro 시도 자체 생략(Flash -> 2.5 Pro).
+      - 브라우저 외 환경에서 `window.dispatchEvent` 안전 가드 추가.
+    - `.env.local`
+      - `VITE_FAST_SKIP_GEMINI_PRO=true` 추가.
+  - 검증:
+    - `npm run typecheck` ✅
+    - 사용자 UI 테스트에서 Sensing 시작 시 Pro 500 재시도 노이즈 감소 예상(서버 재시작 필요).
+- **[2026-02-12 01:32:44 KST]**
+  - 실패:
+    - Fast 모드 결과에서 `DIVERSITY FAIL`인데 `HARD GATE OPEN`이 되어 동일 뷰 4장(실질 front 복제)도 승인 가능했던 품질 리스크 확인.
+  - 조치:
+    - `src/services/pipeline/step2_5_master_gen.ts`
+      - Fast 모드 하드게이트 완화 조건 보정: `hasFourViews`만으로 pass하지 않고 `diversityPass && qualityPass` 동시 만족 시에만 pass.
+      - Fast 모드에서 side/back/detail 미확보 시 front 즉시복제 fallback 제거.
+      - 미확보 시 `synthesizeMasterView` 1회(FAST 제한) 시도 후 실패 시에만 내부 fallback으로 내려가도록 수정.
+  - 검증:
+    - `npm run typecheck` ✅
+    - 사용자 UI 재실행 시 기대: 동일 뷰 4장 승인이 즉시 열리는 현상 완화, 다양성 FAIL이면 승인 차단.
+- **[2026-02-12 01:34:36 KST]**
+  - 실패:
+    - 사용자 텔레메트리 기준 총 55초 중 STEP2B_OCR(20s) + STEP4_FACTORY(23s) 병목 확인.
+    - Fast 모드에서도 환경값 누락 시 Step4가 실행될 수 있는 리스크 확인.
+  - 조치:
+    - src/services/pipeline/runner.ts 보정:
+      - VITE_SAAS_FAST_MODE=true일 때 VITE_SKIP_FACTORY_REFINEMENT 기본값을 자동 	rue로 승격.
+      - 즉, Fast 모드에서 환경변수 누락/초기화 이슈가 있어도 Step4를 기본 스킵.
+  - 검증:
+    - 
+pm run typecheck ✅
+    - 기대효과: UI 재시작 후 Fast 모드에서 Step4 0초(또는 skip)로 감소.
+- **[2026-02-12 01:39:38 KST]**
+  - 실패:
+    - 사용자 피드백 수집을 위해 필요한 정보(시간/단계/에러/실시간 로그)가 UI에서 분산되어 복붙이 번거로운 문제.
+  - 조치:
+    - `src/components/layout/ProcessingState.tsx`
+      - 실시간 화면에서 바로 복사 가능한 **통합 리포트 자동 생성** 추가.
+      - `통으로 복사` 버튼 추가(클립보드 복사 + 성공/실패 상태 표시).
+      - 리포트에 Run(시작/종료/총초), Stage, Section, Errors/Warnings, Realtime Logs를 한 번에 포함.
+      - 화면 하단에 read-only `textarea`로 생성된 복붙 텍스트를 항상 노출.
+    - `src/components/app/AppCenterStage.tsx`
+      - `ProcessingState`에 `pipeline.project.pipelineFlags?.telemetry` 전달(스텝별 소요시간 포함).
+  - 검증:
+    - `npm run typecheck` ✅
+    - `npm test -- --runInBand` ✅ (2 files, 9 tests)
+- **[2026-02-12 01:41:36 KST]**
+  - 실패:
+    - "통으로 복붙" 요구 대비 에러만 따로 복사/스텝 시간 가시화가 부족.
+  - 조치:
+    - `src/components/layout/ProcessingState.tsx`
+      - `에러만 복사` 버튼 추가.
+      - 좌측 요약 카드에 Pipeline Telemetry(스텝별 소요시간) 목록 표시.
+      - 통합 리포트/에러 리포트 각각 클립보드 복사 기능 분리.
+  - 검증:
+    - `npm run typecheck` ✅
+- **[2026-02-12 01:42:24 KST]**
+  - 실패: 없음 (UI 리포트 복사 기능 패치 후 회귀 검증).
+  - 조치: 테스트 스위트 재실행으로 회귀 확인.
+  - 검증:
+    - `npm test -- --runInBand` ✅ (2 files, 9 tests)
+- **[2026-02-12 01:47:43 KST]**
+  - 실패:
+    - `tsc --noEmit`에서 `src/utils/zipUtils.ts:56` 타입 오류 발생.
+    - 오류: `Uint8Array<ArrayBufferLike>`가 `BlobPart`로 바로 전달되지 않아 TS2322.
+  - 조치:
+    - `src/utils/zipUtils.ts`
+      - `toOwnedUint8()` 헬퍼 추가(입력 바이트를 ArrayBuffer-backed `Uint8Array`로 복사).
+      - `inflateRaw()`에서 `new Blob([compressed])` 대신 `new Blob([owned])` 사용.
+      - 주석으로 TS 5.7 typed-array variance 이슈 근거 명시.
+  - 검증:
+    - `tsc --noEmit` ✅ (오류 재현/해결 확인)
+- **[2026-02-12 01:50:20 KST]**
+  - 실패: 없음 (요청사항: Step8 pure executor 리팩터 규칙 검토).
+  - 조치:
+    - 제안된 5개 룰에 대한 타당성/리스크 검토 완료.
+    - 결론: 현재 프로젝트 안정화/속도 목표에는 적합하며, 전략/재시도는 Step7 이전 단계로 이동하는 것이 정합.
+  - 검증:
+    - 현재 병목(Step4/2B) 및 Step8 분기 복잡도와의 연계 검토로 적용 우선순위 확인.
+- **[2026-02-12 01:54:47 KST]**
+  - 실패:
+    - Step8 Create 내부에 전략/재시도/엔진 스위칭/텍스트 자동 재배치가 혼재되어 Pure Executor 원칙 위배.
+  - 조치:
+    - `src/services/pipeline/step8_create.ts`를 Pure Executor 방향으로 축소:
+      1) Create 내부 엔진 스위칭 제거: `callEngine`을 엔진별 단일 호출 형태로 단순화(모델 fallbackModelId 제거).
+      2) 생성 실패 시 즉시 종료 경로: 재시도/오염검사 재호출 없이 `createDefaultBackground` + primaryAnchor 합성.
+      3) raw/original fallback 제거: refImage를 `masterPackshot/primaryAnchor`로 고정.
+      4) `DETAIL` 섹션은 `primaryAnchor` 기반 crop 4장 생성(`createDetailCropsFromPrimaryAnchor`) 후 배치.
+      5) 텍스트 불변 보장: Step8에서 `textBlocks` 재배치/재생성 제거, Step7 결과 그대로 렌더.
+  - 검증:
+    - `tsc --noEmit` ✅
+- **[2026-02-12 01:56:47 KST]**
+  - 실패: 없음 (요청사항: Step8 Pure Executor 규칙 준수 검증 및 위반 라인 번호 식별).
+  - 조치:
+    - src/services/pipeline/step8_create.ts 전체 라인 기준 정적 점검 수행.
+    - 7개 규칙 각각 PASS/FAIL 판정 및 위반 라인 식별.
+  - 검증:
+    - 결론: 완전 준수 아님. 모델 호출/DETAIL 엔진 호출/전략 분기 존재 확인.
+- **[2026-02-12 02:08:07 KST]**
+  - 실패:
+    - Step8에 계약 외 전략 로직이 남아있음(`sourceView` 기반 뷰 선택, 기본 레이아웃 주입, 섹션 계약 미존재 시 내부 기본 계약 생성).
+  - 조치:
+    - `src/services/pipeline/step8_create.ts` 재리팩터:
+      1) `sourceView` 해석/뷰 우선순위 로직 제거.
+      2) `normalizeLayerContract` 기본 계약 주입 제거 → `section.imageLayers` 계약 필수화.
+      3) 계약 토큰 해석기로 단순화(`{{BG}}`, `{{PRIMARY_ANCHOR}}`, `{{MASTER_*}}`).
+      4) `DETAIL`은 엔진 호출 완전 우회, 생성 실패 시 `primaryAnchor` 단일 상품 레이어 + 기존 textBlocks 유지.
+      5) 생성 실패 시 multi-view/cleaned-pool fallback 제거.
+    - `src/services/pipeline/step7_brain2.ts` 보정:
+      - 섹션 계약에서 `{{MASTER}} + sourceView` 조합 제거.
+      - Step7에서 뷰 토큰을 명시적으로 확정(`{{MASTER_FRONT}}`, `{{MASTER_SIDE}}`, `{{MASTER_BACK}}`, `{{MASTER_DETAIL}}`)하여 Step8 판단 제거.
+  - 검증:
+    - `tsc --noEmit` ✅
+    - `npm test -- --runInBand` ✅ (2 files, 9 tests)
+- **[2026-02-12 02:22:50 KST]**
+  - 실패:
+    - MASTER_DIVERSITY_LOW / MASTER_DIVERSITY_SOURCE_WEAK가 하드게이트 차단 사유로 합쳐져 평면(저깊이) 제품도 HARD GATE LOCK 되는 문제.
+  - 조치:
+    - `src/services/pipeline/step2_5_master_gen.ts`
+      1) planar 감지 로직 추가(3조건):
+         - depth variance(뷰별 alpha bbox width ratio 표준편차)
+         - front/side/back structural similarity 평균
+         - bbox aspect variance(뷰별 bbox 종횡비 표준편차)
+      2) 게이트 정책 변경:
+         - 하드블록 사유는 `identityReasons + qualityReasons`만 사용.
+         - diversity 계열(`MASTER_DIVERSITY_LOW`, `MASTER_DIVERSITY_SOURCE_WEAK`, `MASTER_VIEWS_LT_4`)은 `softWarnings`로 강등.
+         - planar 감지 시 `MASTER_DIVERSITY_RELAXED_PLANAR` 경고 태그 추가.
+      3) buildGate async 전환 및 `finalizeMasterGeneration`에서 `await` 적용.
+    - `src/types.ts`
+      - `MasterGateReport`에 `softWarnings`, `planarProfile`, `checks.diversityRelaxed`, `checks.hardBlockReasons` 확장.
+    - `src/components/modals/ProductAnalysisModal.tsx`
+      - DIVERSITY 상태를 FAIL 대신 WARN(amber)로 표시 가능하도록 UI 보정.
+      - HARD GATE OPEN 상태에서 soft warning 문구 노출.
+  - 검증:
+    - `tsc --noEmit` ✅
+    - `npm test -- --runInBand` ✅ (2 files, 9 tests)
+- **[2026-02-12 02:34:07 KST]**
+  - 실패:
+    - 없음 (요청사항: Step4 기준 primaryAnchor 선택/알파/면적/소스/전처리 검증).
+  - 조치:
+    - `src/services/pipeline/step4_factory.ts`, `src/services/pipeline/step5_assets.ts`, `src/services/pipeline/step2_5_master_gen.ts`, `src/services/pipeline/step2_sensing.ts` 정적 점검.
+    - 검증 포인트 확정:
+      1) primaryAnchor는 Step4가 아니라 Step5에서 결정.
+      2) Step4 알파 게이트는 coverage 이상치(0.25% 미만/98.5% 초과) 검사이며 45% 임계는 Step6 gate(`MASTER_IDENTITY_ALPHA_LT_45`)에서 적용.
+      3) product area ratio 임계는 Step4에 직접 없음(관련 최소면적 1.5%는 Step2 bbox sanitize).
+      4) 앵커 소스는 우선 Factory master(packshotWhite+alpha+validated), 실패 시 Step2 masterCuts, 최후 cleaned/raw.
+      5) Step4는 bbox crop + diagnose/restore(업스케일/디블러/인페인트) 후 master 생성 수행.
+  - 검증:
+    - 코드 라인 근거 확인 완료(실행 변경/빌드 영향 없음).
+- **[2026-02-12 02:39:01 KST]**
+  - 실패:
+    - Step6에서 `masterKpi`가 null일 때 `alphaCoverage`가 사실상 0처럼 처리되어 `MASTER_IDENTITY_ALPHA_LT_45`가 오탐으로 추가되는 문제.
+  - 조치:
+    - `src/services/pipeline/step2_5_master_gen.ts`
+      1) Gate 보정:
+         - identity alpha/sim 판정은 유효 숫자일 때만 평가하도록 변경.
+         - `masterKpi == null`이면 identity 실패로 간주하지 않고 quality 사유로 `KPI_COMPUTE_FAILED` 기록.
+      2) KPI 재시도 정책 추가:
+         - Step6 KPI 재계산 결과가 null이면 `KPI_COMPUTE_FAILED` 로그 후,
+           original masterCandidate(packshotWhite/alpha/sourceIndex) 기반으로 1회 재시도.
+      3) cutout guard 추가:
+         - `pool.master.alpha`(cutoutUrl)가 비어 있으면 KPI 평가 전 original masterCandidate alpha로 복원(fallback) 후 평가.
+  - 검증:
+    - `tsc --noEmit` ✅
+    - `npm test -- --runInBand` ✅ (2 files, 9 tests)
+- **[2026-02-12 02:56:59 KST]**
+  - 실패:
+    - 섹션 텍스트가 SPLIT(비교) 레이아웃에서 좌측 패널을 넘치고, 제목 길이에 따라 overflow 발생.
+    - Step 계약에 text safe-area/line cap/font scaling 파라미터가 명시되지 않아 렌더 단계 일관성 부족.
+  - 조치:
+    - `src/types.ts`
+      - Section 계약 필드 추가: `textSafeArea`, `contentPadding`, `maxTitleLines`, `autoFontScale`, `overflowGuard`, `minFontSize`, `leftPanelWidth`, `rightPanelWidth`.
+    - `src/services/pipeline/step7_brain2.ts`
+      - 섹션별 텍스트 계약 생성기 `buildTextLayoutContract` 추가.
+      - 모든 섹션에 기본 계약 주입.
+      - SPLIT/COMPARE 섹션에 `leftPanelWidth=55`, `rightPanelWidth=45` 고정 및 textSafeArea를 좌측 패널 내부로 제한.
+    - `src/services/pipeline/step8_create.ts`
+      - `applyTextSafeAreaContract` 추가(Strict Safe Area 적용).
+      - 텍스트 블록 x/y/width를 safe area 내부로 clamp.
+      - `autoFontScale=true`일 때 제목 폰트 자동 축소, `maxTitleLines` 초과 방지.
+      - `overflowGuard=true`일 때 텍스트 height 캡 적용, 컨테이너 밖 overflow 방지.
+      - `minFontSize` 하한을 24px 이상으로 강제.
+    - `src/components/canvas/KonvaTextBlock.tsx`
+      - `safeBounds`, `autoFontScale`, `overflowGuard`, `minFontSize`, `maxLines` 지원 추가.
+      - 렌더 시 maxLines 캡 높이 적용 및 safeBounds 기준 overflow 검출.
+    - `src/components/panels/CenterCanvas.tsx`
+      - 섹션별 `textSafeArea + contentPadding`로 안전영역 가이드 렌더링.
+      - KonvaTextBlock에 섹션 계약 옵션 전달(제목 maxTitleLines 포함).
+  - 검증:
+    - `tsc --noEmit` ✅
+    - `npm test -- --runInBand` ✅ (2 files, 9 tests)
+- **[2026-02-12 03:19:13 KST]**
+  - 실패:
+    - styleLevel 기반 생성 계약은 Step7에 일부 반영됐지만, Step8에서 여전히 전략성 처리(DETAIL 타입 분기/텍스트 보정/기본 그라디언트 배경)가 남아 Pure Executor 원칙과 충돌.
+    - `flux-2-pro/edit` 라우팅/스키마가 core 레이어에 미정의라 엔진 호출 일관성 리스크 존재.
+  - 조치:
+    - `src/services/pipeline/step7_brain2.ts`
+      1) styleLevel 정책 보정: HERO(level3)도 `allowContextInsert=true`로 완화.
+      2) styleLevel>=2 프롬프트를 “통제된 창의 탐색” 형태로 재정의:
+         - 배경 스타일/조명 방향/표면 보강/컨텍스트 소품 허용
+         - 정확한 그라디언트/그림자/고정 컴포지션 하드코딩 금지
+         - identity 제약(실루엣/비율/패턴/피처/색편차) 명시
+    - `src/config/modelRegistry.ts`
+      - `FLUX_2_PRO_EDIT: "fal-ai/flux-2-pro/edit"` 추가.
+    - `src/services/core/falClient.ts`
+      - `FAL_MODELS.FLUX2_PRO_EDIT` 매핑 추가.
+      - `validateFalInputSchema`에 `flux-2-pro/edit` 스키마(prompt + image_url) 추가.
+    - `src/services/pipeline/step8_create.ts`
+      1) 엔진 라우팅에 `flux-2-pro/edit` 처리 추가.
+      2) 생성 게이트를 section 계약 기반으로 변경:
+         - `styleLevel >= 2 && allowBackgroundGen && generationParams`일 때만 생성 실행.
+         - 섹션 타입(DETAIL 등) 직접 분기 제거.
+      3) 시각 전략 제거:
+         - fallback 배경을 그라디언트가 아닌 white layout으로 고정.
+         - Step8 텍스트 재배치/스케일 보정 로직 제거(텍스트는 Step7 계약 그대로 실행).
+      4) identity 검증(모델 호출 없음) 추가:
+         - primaryAnchor 대비 similarity/colorDiff/aspect ratio delta 체크.
+         - 실패 시 즉시 `primaryAnchor + white layout` fallback, 재시도 없음.
+  - 검증:
+    - `tsc --noEmit` ✅
+    - `npm test -- --runInBand` ✅ (2 files, 9 tests)
+- **[2026-02-12 03:21:57 KST]**
+  - 실패:
+    - `flux-2-pro/edit` 입력 스키마를 `image_url`로 잘못 가정할 위험 확인(실제는 `image_urls[]` 계약).
+  - 조치:
+    - `src/services/core/falClient.ts`
+      - `flux-2-pro/edit` 스키마를 `prompt + image_urls:string[]`로 고정, `image_url` 금지 처리.
+    - `src/services/pipeline/step8_create.ts`
+      - `flux-2-pro/edit` 호출 페이로드를 `image_urls: [ref]`로 수정.
+    - `src/services/core/falSchemaValidation.test.ts`
+      - `flux-2-pro/edit` reject/accept 케이스 2개 추가.
+  - 검증:
+    - `tsc --noEmit` ✅
+    - `npm test -- --runInBand` ✅ (2 files, 11 tests)
+- **[2026-02-12 03:26:04 KST]**
+  - 실패:
+    - HERO 섹션 엔진 라우팅이 styleLevel 기반으로 명시되지 않아 PRODUCT_PHOTOGRAPHY 고정 적용이 불명확.
+    - PRODUCT_PHOTOGRAPHY 실패 시 fallbackModelId가 호출부에서 누락될 가능성 존재.
+  - 조치:
+    - `src/services/pipeline/step7_brain2.ts`
+      1) `FAL_MODELS` import 추가.
+      2) 섹션 계약 생성 시 `HERO && styleLevel>=3` 조건에서 `sectionEngine = FAL_MODELS.PRODUCT_PHOTOGRAPHY` 강제.
+      3) `generationParams.engine`과 `section.engine`에 동일 엔진 반영.
+    - `src/services/core/falClient.ts`
+      1) `PRODUCT_PHOTOGRAPHY` 호출 시 기본 fallbackModelId를 `FAL_MODELS.FLUX_PRO`로 자동 설정.
+      2) PRODUCT_PHOTOGRAPHY 호출 실패 시 fallback 모델 자동 시도 로직 추가.
+  - 검증:
+    - `tsc --noEmit` ✅
+    - `step7_brain2.ts` 내 `FAL_MODELS.PRODUCT_PHOTOGRAPHY` 참조 확인 ✅
+- **[2026-02-12 03:28:59 KST]**
+  - 실패:
+    - HERO 엔진 라우팅 시 fallbackModelId 계약이 section contract에 명시되지 않아 추적 가시성 부족.
+  - 조치:
+    - `src/types.ts`
+      - `GenerationParams`에 `fallbackModelId?: string` 추가.
+    - `src/services/pipeline/step7_brain2.ts`
+      - HERO(styleLevel>=3)에서 `generationParams.fallbackModelId = FAL_MODELS.FLUX_PRO` 명시 주입.
+  - 검증:
+    - `tsc --noEmit` ✅
+- **[2026-02-12 12:57:36 KST]**
+  - 실패:
+    - 1차 스캔에서 `src/services/falClient.ts` 경로를 조회했으나 실제 파일이 `src/services/core/falClient.ts`에 있어 경로 불일치 발생.
+  - 조치:
+    - 프로젝트 구조 재스캔 후 핵심 문서/코드 기준선 확인 완료:
+      - `docs/V68_SOTA_PLAN.md`, `docs/V68_SOTA_TECH_SPEC.md`, `package.json`
+      - `src/services/pipeline/runner.ts`, `src/config/modelRegistry.ts`, `src/services/core/falClient.ts`
+      - `git status --short`로 현재 튜닝 중 변경/신규 파일 범위 점검.
+    - 확인 결과 요약:
+      - SOTA 문서 기준(Flux 2 Pro/BEN v2)과 실코드 모델 레지스트리 간 일부 미전환 구간 존재(`NANO_BANANA_EDIT`, `FLUX_PRO v1.1` 기본값 유지).
+      - 파이프라인 실코드 기준 주 경로는 Step1→2→2B→3→4→5→(2.5 master gen)→7→8이며, Fast Mode/Factory Skip 플래그가 러너에 반영되어 있음.
+      - 워킹트리에 대규모 수정 진행 중(파이프라인, UI, 코어 클라이언트, 도구/템플릿 포함).
+  - 검증:
+    - `Get-ChildItem -Force` ✅
+    - `Get-ChildItem docs -Force` ✅
+    - `Get-Content docs/V68_SOTA_PLAN.md` ✅
+    - `Get-Content src/services/pipeline/runner.ts` ✅
+    - `Get-Content src/config/modelRegistry.ts` ✅
+    - `Get-Content src/services/core/falClient.ts` ✅
+    - `git status --short` ✅
+- **[2026-02-12 13:07:21 KST]**
+  - 실패:
+    - Phase1 구조 단순화 이전 상태에서 Step7/Step8가 split/grid/compare/detail 다중 레이아웃 및 혼합 엔진(상품촬영/kontext/banana/flux) 경로를 유지해 상업 이미지 밀도가 과다.
+    - 중간 검증 스크립트 1회(`npx tsx -`) 입력 방식 오류로 TS 문법 파싱 실패 발생.
+  - 조치:
+    - `src/services/pipeline/step7_brain2.ts`
+      1) Phase1 섹션 플래너로 전환: `HERO/FEATURE/USE/INFO` 단순 섹션 구성.
+      2) `templateClass`를 `HERO_SINGLE | FEATURE_SINGLE | USE_SINGLE`로 제한(비허용 split/grid/compare/detail 템플릿 제거).
+      3) `imageLayers` 계약을 섹션당 2개(`bg`, `product`)로 고정.
+      4) `evidenceTags`를 최대 2개로 강제.
+      5) 텍스트 제약 적용: title 1줄, subtitle 1줄, body 최대 2줄 후 총합 3줄 초과 시 절단.
+      6) styleLevel>0 전 구간 엔진을 `fal-ai/flux-2-pro/edit`로 통일, styleLevel 0은 생성 비활성.
+      7) HERO에 negative prompt(`collage, grid layout, multiple products, busy layout, split composition`) 계약 추가.
+    - `src/services/pipeline/step8_create.ts`
+      1) 엔진 호출을 Phase1 정책으로 통일: legacy 엔진 요청도 `flux-2-pro/edit`로 강제 라우팅.
+      2) 섹션 합성 레이어를 항상 2개(`bg`, `product-main`)로 고정(지원/크롭/오버레이 제거).
+      3) 텍스트 블록 최종 게이트 추가: 총 라인 3줄 초과 시 절단.
+      4) HERO 생성 프롬프트에 background regeneration + single centered composition + 지정 negative prompt 강제.
+      5) 템플릿 기반 복잡 레이어 실행 경로 제거(Phase1 단순 합성 고정).
+    - `src/config/modelRegistry.ts`
+      1) Phase1 모델 정책 반영: `NANO_BANANA_EDIT`/`NANO_BANANA`/`SALVATION_EDIT`를 `fal-ai/flux-2-pro/edit`로 임시 매핑(나노 임시 비활성).
+      2) `BG_PRIMARY`를 `fal-ai/flux-2-pro/edit`로 상향.
+      3) `PRODUCT_PHOTOGRAPHY`를 Phase1 deprecated 주석으로 명시(실제 Step7/8 경로에서 미사용).
+    - 검증 스크립트 입력 오류는 임시 파일 실행 방식(`.tmp_phase1_check.ts`)으로 재검증하여 해결.
+  - 검증:
+    - `npm run typecheck` ✅
+    - `npm test -- --runInBand` ✅ (2 files, 11 tests)
+    - `npm run build` ✅
+    - `npx tsx .tmp_phase1_check.ts` ✅
+      - 결과 확인: 모든 섹션 `imageLayers=[bg,product]`, `textLines<=3`, `evidenceTags<=2`, 엔진 단일화(`flux-2-pro/edit`, styleLevel0 제외)
+- **[2026-02-12 13:08:04 KST]**
+  - 실패:
+    - Step8 Phase1 단순화 적용 후 제품 레이어 소스가 `master.alpha` 우선이 아니라 `primaryAnchor/packshotWhite` 우선으로 남아, 지시사항("Only master alpha as single product")과 불일치.
+  - 조치:
+    - `src/services/pipeline/step8_create.ts`
+      - 제품 소스를 `pool.master?.alpha` 우선으로 변경:
+        - `primaryAnchor = pool.master?.alpha || pool.primaryAnchor || pool.master?.packshotWhite`
+  - 검증:
+    - `npm run typecheck` ✅
+- **[2026-02-12 13:08:21 KST]**
+  - 실패:
+    - 추가 회귀 검증 미실행 상태.
+  - 조치:
+    - Phase1/alpha 우선순위 수정 이후 테스트 재실행.
+  - 검증:
+    - `npm test -- --runInBand` ✅ (2 files, 11 tests)
+- **[2026-02-12 13:08:41 KST]**
+  - 실패:
+    - 없음.
+  - 조치:
+    - Phase1 구조 단순화 최종 빌드 검증 수행.
+  - 검증:
+    - `npm run build` ✅
+- **[2026-02-12 13:43:21 KST]**
+  - 실패:
+    - `useDownloadActions.ts`의 프리플라이트 게이트가 모든 내보내기 경로에 동일하게 적용되어 `passHardGate=false` 시 모드 구분 없이 일괄 차단됨.
+    - PSD도 프리플라이트를 통과해야만 내보내기 가능해 정책 분리가 안 됨.
+  - 조치:
+    - `src/hooks/useDownloadActions.ts`
+      1) 프리플라이트 정책 모드 추가: `PreflightExportMode = "psd" | "composite" | "all"`.
+      2) `runPreflightGate(sections, exportMode)`로 리팩터링:
+         - `psd`: preflight 완전 스킵.
+         - `composite`: `WATERMARK_DETECTED`일 때만 하드 차단.
+         - `all`: watermark + fatal 하드페일만 차단, 텍스트 오염(`TEXT_CONTAMINATION_CHINESE`)은 완화.
+      3) Page/All 경로 정책 통일 적용:
+         - Page(Image/Composite) => `composite`
+         - All(Image/Composite) => `all`
+      4) PSD 핸들러에서 preflight 호출 제거 및 의존성 정리.
+    - 감지 엔진(`runCoupangPreflight`)은 변경하지 않고 게이트 정책만 수정.
+  - 검증:
+    - `npm run typecheck` ✅
+    - `npm test -- --runInBand` ✅ (2 files, 11 tests)
+    - 수정 파일 확인: `src/hooks/useDownloadActions.ts` ✅
+- **[2026-02-12 13:48:33 KST]**
+  - 실패:
+    - 쿠팡 프리플라이트가 단일 함수(`runCoupangPreflight`)로 구성되어 다운로드 경로에서 `analyzeGeneratedImageQuality`(외부 AI API) 호출 가능 경로가 열려 있었음.
+    - 다운로드 훅에서 preflight 엔진 계층 분리가 없어 “다운로드는 AI 호출 금지” 요구를 구조적으로 보장하지 못함.
+  - 조치:
+    - `src/utils/coupangPreflight.ts`
+      1) 프리플라이트를 Light/Deep 2계층으로 분리:
+         - `runCoupangPreflightLight(sections, width)`:
+           - 로컬 시그널 기반 text/chinese/watermark 판별
+           - 캔버스 렌더 기반 해상도 검증
+           - 외부 API 호출 없음
+         - `runCoupangPreflightDeep(sections, width)`:
+           - Light 베이스 + `analyzeGeneratedImageQuality` 추가(동적 import)
+      2) `runCoupangPreflight`는 하위호환용으로 Deep alias 유지.
+      3) Light 레이어는 `apiService` 정적 import 제거(구조적 분리).
+    - `src/hooks/useDownloadActions.ts`
+      1) 다운로드 경로 preflight 호출을 전부 `runCoupangPreflightLight`로 교체.
+      2) 명시 주석 추가: `// Download must never trigger AI API`.
+      3) 개발환경 런타임 가드 추가:
+         - `console.assert(typeof (globalThis as any).analyzeGeneratedImageQuality === "undefined", "AI QA must not run during download")`
+    - `src/hooks/usePipeline.ts`
+      - 이번 작업에서는 변경 없음(옵션 항목). 기존 생성 경로의 품질 검사 체계는 유지.
+  - 검증:
+    - `Select-String -Path src/hooks/useDownloadActions.ts -Pattern "runCoupangPreflight|analyzeGeneratedImageQuality|Download must never trigger AI API"` ✅
+      - 다운로드 훅에서 `runCoupangPreflightLight` 사용 확인.
+      - AI QA 함수 직접 import/호출 없음(가드 assert만 존재).
+    - `Select-String -Path src/utils/coupangPreflight.ts -Pattern "runCoupangPreflightLight|runCoupangPreflightDeep|analyzeGeneratedImageQuality|import .*apiService"` ✅
+      - Light/Deep 분리 및 Deep의 동적 import 확인.
+    - `npm run typecheck` ✅
+    - `npm test -- --runInBand` ✅ (2 files, 11 tests)
+- **[2026-02-12 13:49:35 KST]**
+  - 실패:
+    - 없음.
+  - 조치:
+    - Light/Deep 분리 반영 후 프로덕션 빌드 검증 수행.
+  - 검증:
+    - `npm run build` ✅
+    - 참고 경고: `coupangPreflight.ts`의 `apiService` 동적 import가 다른 정적 import와 공존한다는 번들러 경고(기능 영향 없음) 확인.
+- **[2026-02-12 14:12:11 KST]**
+  - 실패:
+    - `useDownloadActions.ts`의 ALL 모드 하드게이트에서 center occupancy 실패(`CENTER_OCCUPANCY_TOO_HIGH/LOW`)가 fatal로 분류되어, 요구사항과 달리 ALL 내보내기를 차단할 수 있었음.
+  - 조치:
+    - `src/hooks/useDownloadActions.ts`
+      1) ALL 모드 비차단 코드 집합 `nonBlockingFailsForAll` 추가:
+         - `CENTER_OCCUPANCY_TOO_HIGH`
+         - `CENTER_OCCUPANCY_TOO_LOW`
+         - `RELAXED_TEXT_FAILS` 전체
+      2) `hasFatalFailInAllMode` 판정식을 비차단 집합 기준으로 교체.
+    - 결과 정책:
+      - `composite` = watermark만 차단
+      - `all` = watermark + 진짜 fatal만 차단(center occupancy/text contamination 완화)
+  - 검증:
+    - `npm run typecheck` ✅
+- **[2026-02-12 14:13:27 KST]**
+  - 실패:
+    - 없음(요청한 ALL 게이트 수정이 이미 코드에 반영된 상태 확인).
+  - 조치:
+    - `src/hooks/useDownloadActions.ts` 재검증:
+      - `nonBlockingFailsForAll`에 `CENTER_OCCUPANCY_TOO_HIGH/LOW` + `RELAXED_TEXT_FAILS` 포함 확인.
+      - `hasFatalFailInAllMode`가 `nonBlockingFailsForAll` 기준으로 계산됨 확인.
+      - `shouldBlock` 정책이 `composite=watermark only`, `all=watermark + real fatal`로 유지됨 확인.
+    - 추가 코드 수정은 불필요하여 미변경.
+  - 검증:
+    - `Get-Content src/hooks/useDownloadActions.ts -TotalCount 120` ✅
+    - `npm run typecheck` ✅
+- **[2026-02-12 15:12:30 KST]**
+  - 실패:
+    - Run 단위 격리가 없어 동일 브라우저 세션에서 이전 제품의 `V68_*` 캐시가 다음 제품 실행에 섞일 수 있는 구조 리스크 존재.
+    - `V68_ASSET_POOL`/앵커 재사용 캐시가 전역 키 기반으로 남아 제품 전환 시 오염 가능.
+    - IndexedDB 잔존 경로가 있어 로컬스토리지 외 숨은(shadow) 캐시 경로가 유지됨.
+  - 조치:
+    - Run 격리 계층 추가:
+      - `src/storage/runStorage.ts`: `ACTIVE_RUN_ID` 관리, `purgeAllV68()`, legacy IDB 강제 삭제(`V68_CACHE_DB`, `V68_DeepCoupang_DB`).
+      - `src/bootstrap/runGuard.ts`: `enforceRunIsolation(runId)` 구현(불일치 시 V68 purge 후 ACTIVE_RUN_ID 갱신).
+      - `src/App.tsx`: 앱 루트에서 `enforceRunIsolation(project.runId)` 호출.
+    - Run-scoped 저장소 도입:
+      - `src/storage/runScoped.ts` 신설(`setRunScoped/getRunScoped/removeRunScoped`).
+      - `src/utils/pipelineUtils.ts`: `V68_ASSET_POOL` 저장/조회 전부 run-scoped로 전환.
+      - `src/hooks/usePipeline.ts`: runId 변경 시 run-scoped pool/fingerprint 로드, 저장도 runId 스코프로 고정.
+    - Product Fingerprint 2차 방어 추가:
+      - `src/utils/productFingerprint.ts` 신설(제품명 + 파일 hash 기반 fingerprint 생성).
+      - `usePipeline.loadWork`에서 mismatch 시 `purgeAllV68()` 후 즉시 `PRODUCT_FINGERPRINT_MISMATCH` throw.
+      - sensing 이후 `V68_PRODUCT_FP`를 run-scoped로 저장.
+    - Anchor 재사용 제한:
+      - `src/services/pipeline/step5_assets.ts`: runId+fingerprint 일치 시에만 앵커 재사용 허용, 불일치 시 purge 후 재생성 경로 강제.
+      - `src/services/pipeline/runner.ts` 및 `usePipeline.ts`: `runId/productFingerprint`를 Step5까지 전달.
+    - IndexedDB 제거:
+      - `src/services/storageService.ts`를 localStorage 기반 저장소(`PROJECT_STORE_V1`)로 전환.
+  - 검증:
+    - 정적 확인:
+      - `Select-String`으로 App 루트 격리 호출, run-scoped key 사용, fingerprint mismatch throw, anchor cache run-scope 반영 확인 ✅
+      - `Select-String -Pattern 'localStorage\\.(setItem|getItem|removeItem)\\(\"V68_' src/**/*.ts*` 결과 없음(전역 V68 localStorage 키 제거 확인) ✅
+      - `Select-String -Pattern 'indexedDB|openDB|Dexie' src/**/*.ts*` 결과가 runGuard/runStorage의 delete 경로만 남음 확인 ✅
+    - 빌드/테스트:
+    - `npm run typecheck` ✅
+    - `npm test -- --runInBand` ✅ (2 files, 11 tests)
+    - `npm run build` ✅
+- **[2026-02-12 15:18:40 KST]**
+  - 실패:
+    - 동일 입력에서도 Master 후보 인덱스가 재계산되어 재실행 시 정본 소스가 바뀔 수 있는 비결정성 리스크 존재.
+    - Anchor 재사용 시 runId/fingerprint 조건은 있었지만 cached anchor 자체의 runId/fingerprint 정합 검증 로그가 약해 오염 추적이 어려움.
+    - Sensing category가 raw_manifest 문맥과 멀어도 그대로 진행되어 상품 분류 드리프트(예: 발매트→케이블)가 발생 가능.
+    - 다운로드 preflight 차단 사유가 section 단위로 콘솔에 구조화되지 않아 원인 추적성이 낮음.
+    - 개발 환경에서 캐시/IDB를 즉시 비우는 전역 reset 훅 부재.
+  - 조치:
+    - Deterministic Master Lock:
+      - `src/services/pipeline/runner.ts`
+        1) `V68_MASTER_INDEX` run-scoped 키 도입.
+        2) runId+fingerprint(`V68_PRODUCT_FP`) 일치 시 locked index 우선 사용(재계산 금지) + warn 로그.
+        3) Step3 선택 인덱스 및 Step5 최종 `assetPool.master.sourceIndex`를 run-scoped로 저장.
+      - `src/hooks/usePipeline.ts`
+        1) prelock 진입 전 `V68_MASTER_INDEX` 조회.
+        2) fingerprint 일치 시 locked index 강제 적용 및 `Using locked master index` 경고.
+        3) prelock 결과 master source index를 다시 저장해 lock 일관성 유지.
+    - Anchor 재사용 조건 강화:
+      - `src/services/pipeline/step5_assets.ts`
+        1) cached anchor의 `runId/fingerprint/validated/primaryAnchor`까지 검증.
+        2) 불일치 시 `Anchor invalid → force regeneration` 경고 후 재사용 차단.
+        3) 재사용은 runId+fingerprint+cache 정합이 모두 맞을 때만 허용.
+    - Sensing Drift Guard:
+      - `src/utils/sensingDrift.ts` 신설(키워드 분류 + 토큰 Jaccard 보조).
+      - `src/hooks/usePipeline.ts`
+        1) `analyzeAllAssetsTogether` 결과 category를 raw_manifest(제품명+파일명)와 비교.
+        2) 임계 미달 시 재분석 1회 허용.
+        3) 재시도 후에도 미달이면 `SENSING_DRIFT_DETECTED` throw.
+    - Gate Fail 로그 명확화:
+      - `src/hooks/useDownloadActions.ts`
+        - `runPreflightGate`에서 `allHardFails`/section별 hardFail+warning을 `console.table`로 구조화 출력.
+    - Dev Reset 훅 추가:
+      - `src/App.tsx`
+        - 개발환경에서 `window.__V68_RESET__` 등록.
+        - 실행 시 `purgeAllV68()` + legacy IDB 삭제(`V68_CACHE_DB` 포함) + `"V68 FULL RESET"` 경고 출력.
+  - 검증:
+    - `npm run typecheck` ✅
+    - `npm test -- --runInBand` ✅ (2 files, 11 tests)
+    - `npm run build` ✅

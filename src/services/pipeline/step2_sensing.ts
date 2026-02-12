@@ -24,6 +24,19 @@ type AssetMetadataWithSensing = AssetMetadata & {
 import { cropGridImage, detectGridType, type GridType } from "../../utils/gridCrop";
 import { getDimsFromDataUri, cropDataUri, whitePreviewFromImageUrl } from "../../utils/imageNode";
 
+const ANALYSIS_FIRST_MODE =
+    String((import.meta as any)?.env?.VITE_ANALYSIS_FIRST_MODE ?? "true").toLowerCase() !== "false";
+const SAAS_FAST_MODE =
+    String((import.meta as any)?.env?.VITE_SAAS_FAST_MODE ?? "false").toLowerCase() === "true";
+const FAST_SENSING_MAX_ASSETS = Math.max(
+    2,
+    Number((import.meta as any)?.env?.VITE_FAST_SENSING_MAX_ASSETS ?? 8)
+);
+const DETAIL_CANDIDATE_LIMIT = Math.max(
+    1,
+    Number((import.meta as any)?.env?.VITE_DETAIL_CANDIDATE_LIMIT ?? 4)
+);
+
 /**
  * Step 2: SENSING (Node-safe, sharp 기반)
  *
@@ -198,6 +211,9 @@ interface QuickTags {
     hasHand: boolean;
     hasPerson: boolean;
     isProductDominant: boolean;
+    hasTextOverlay: boolean;
+    hasChinese: boolean;
+    textDensity: number; // 0..1
     productBBox: BBox; // 제품만(손 제외)
     handBBox: BBox; // 손만
     confidence: number;
@@ -207,6 +223,9 @@ const QUICKTAG_SCHEMA = `{
   "hasHand": true/false,
   "hasPerson": true/false,
   "isProductDominant": true/false,
+  "hasTextOverlay": true/false,
+  "hasChinese": true/false,
+  "textDensity": 0.0-1.0,
   "productBBox": {"x":0,"y":0,"w":100,"h":100} or null,
   "handBBox": {"x":0,"y":0,"w":100,"h":100} or null,
   "confidence": 0.0-1.0
@@ -222,6 +241,9 @@ const normalizeQuickTags = (parsed: any, dims: { width: number; height: number }
         hasPerson: toBool(parsed?.hasPerson, false),
         // 실패시 제품 버리는 게 최악(q1)이라 기본값 true
         isProductDominant: parsed?.isProductDominant === undefined ? true : toBool(parsed?.isProductDominant, true),
+        hasTextOverlay: toBool(parsed?.hasTextOverlay, false),
+        hasChinese: toBool(parsed?.hasChinese, false),
+        textDensity: clamp(Number(parsed?.textDensity ?? 0), 0, 1),
         productBBox,
         handBBox,
         confidence: clamp(Number(parsed?.confidence ?? 0.5), 0, 1),
@@ -233,6 +255,9 @@ const runQuickTagging = async (dataUri: string, dims: { width: number; height: n
         hasHand: false,
         hasPerson: false,
         isProductDominant: true,
+        hasTextOverlay: false,
+        hasChinese: false,
+        textDensity: 0,
         productBBox: null,
         handBBox: null,
         confidence: 0.3,
@@ -255,6 +280,9 @@ Hard rules:
 - handBBox는 "손만 포함" (제품 포함 금지)
 - 좌표는 "원본 이미지 픽셀 기준"
 - isProductDominant=true: 제품이 주 피사체
+- hasTextOverlay=true: 제품 외 대형 텍스트/배너/인포그래픽 비중이 큼
+- hasChinese=true: 중국어 문자가 명확히 보임
+- textDensity: 텍스트 점유율 추정(0~1)
 - 불확실하면 null/false로 두고 confidence를 낮춰라.
 
 - mannequin / dummy head / doll head / wig stand / training head(연습용 두상)은 "person"이 아니다: hasPerson=false.
@@ -271,6 +299,7 @@ MUST RULES:
 - 제품이 존재하면 productBBox는 절대 null이면 안 된다. 근사 bbox라도 반드시 출력.
 - 만약 확신이 낮으면 confidence를 낮춰라(0.1~0.6). bbox는 유지.
 - 손/사람 제외보다 "제품 포함"이 더 중요하다.
+- 텍스트/중국어 배너가 크면 hasTextOverlay/hasChinese를 true로 명확히 표기.
     `.trim();
 
         const base64 = dataUri.split(",")[1];
@@ -629,7 +658,8 @@ const expandCollages = async (assets: NormalizedAsset[]): Promise<NormalizedAsse
 const buildLocalMetadata = async (
     asset: NormalizedAsset,
     index: number,
-    dims: { width: number; height: number }
+    dims: { width: number; height: number },
+    sourceFileIndex?: number
 ): Promise<AssetMetadata> => {
     const minDim = Math.min(dims.width, dims.height);
     const maxDim = Math.max(dims.width, dims.height);
@@ -642,12 +672,21 @@ const buildLocalMetadata = async (
     return {
         id: `asset_${index}`,
         fileIndex: index,
+        sourceFileIndex: typeof sourceFileIndex === "number" ? sourceFileIndex : index,
         boundingBox: { x: 0, y: 0, w: dims.width, h: dims.height },
         qualityScore,
         viewType: "front",
         issues: {} as any,
         scaleHint: "unknown",
-        overlayTextFacts: { detectedText: "", normalizedFactsKo: [], numbers: [] },
+        overlayTextFacts: {
+            source: "SENSING",
+            confidence: 0.25,
+            rawText: "",
+            translatedTextKo: "",
+            detectedText: "",
+            normalizedFactsKo: [],
+            numbers: []
+        },
         hasHand: false,
         hasPerson: false,
         isProductDominant: true,
@@ -672,6 +711,12 @@ export const analyzeSensing = async (
     } catch (e) {
         console.warn("[Sensing] collage expand skipped", e);
     }
+    if (SAAS_FAST_MODE && expandedAssets.length > FAST_SENSING_MAX_ASSETS) {
+        console.log(
+            `[Sensing][FAST] limiting expanded assets: ${expandedAssets.length} -> ${FAST_SENSING_MAX_ASSETS}`
+        );
+        expandedAssets = expandedAssets.slice(0, FAST_SENSING_MAX_ASSETS);
+    }
 
     // 1) local meta + dims
     const metaList: AssetMetadataWithSensing[] = [];
@@ -680,14 +725,14 @@ export const analyzeSensing = async (
     for (const [i, a] of expandedAssets.entries()) {
         const dims = await getDimsFromDataUri(a.dataUri);
         dimsList.push(dims);
-        metaList.push(await buildLocalMetadata(a, i, dims) as AssetMetadataWithSensing);
+        metaList.push(await buildLocalMetadata(a, i, dims, a.sourceIndex) as AssetMetadataWithSensing);
         onProgress?.(i, expandedAssets.length * 2);
     }
 
     // 2) quick tag
     console.log(`[Sensing] Running quick tag analysis for ${metaList.length} images...`);
     const tagsList: QuickTags[] = new Array(metaList.length);
-    const concurrency = 6;
+    const concurrency = SAAS_FAST_MODE ? 8 : 6;
 
     for (let start = 0; start < metaList.length; start += concurrency) {
         const batch = [];
@@ -707,6 +752,17 @@ export const analyzeSensing = async (
         metaList[i].hasHand = t.hasHand;
         metaList[i].hasPerson = t.hasPerson;
         metaList[i].isProductDominant = t.isProductDominant;
+        metaList[i].overlayTextFacts = {
+            ...(metaList[i].overlayTextFacts || {}),
+            hasLargeOverlay: t.hasTextOverlay || t.textDensity >= 0.18,
+            hasChinese: t.hasChinese,
+            hasNonKoreanText: t.hasChinese || t.textDensity >= 0.08,
+            confidence: Math.max(metaList[i].overlayTextFacts?.confidence || 0, t.confidence || 0),
+        };
+        metaList[i].issues = {
+            ...(metaList[i].issues || {}),
+            hasChineseText: !!t.hasChinese,
+        } as any;
 
         // ❌ boundingBox 덮어쓰기 금지
         // metaList[i].boundingBox = t.productBBox
@@ -720,9 +776,25 @@ export const analyzeSensing = async (
     }
 
     // 3) master 후보 선택: 손 없는 + 제품 주도 우선
-    const strict = metaList.filter((m) => !m.hasHand && m.isProductDominant !== false);
+    const strict = metaList.filter(
+        (m) =>
+            !m.hasHand &&
+            m.isProductDominant !== false &&
+            !m.overlayTextFacts?.hasLargeOverlay &&
+            !m.overlayTextFacts?.hasChinese
+    );
+    const noHandClean = metaList.filter(
+        (m) => !m.hasHand && !m.overlayTextFacts?.hasLargeOverlay && !m.overlayTextFacts?.hasChinese
+    );
     const noHand = metaList.filter((m) => !m.hasHand);
-    const candidates = strict.length >= 2 ? strict : noHand.length ? noHand : metaList;
+    const candidates =
+        strict.length >= 2
+            ? strict
+            : noHandClean.length >= 2
+                ? noHandClean
+                : noHand.length
+                    ? noHand
+                    : metaList;
 
     if (strict.length < metaList.length) {
         console.log(`[Sensing] strict filtered out: ${metaList.length - strict.length} assets`);
@@ -748,6 +820,26 @@ export const analyzeSensing = async (
         expandedIndex: number, // renamed from originalIndex to avoid confusion
         viewType: "front" | "side"
     ): Promise<MasterCutWithSource | null> => {
+        if (ANALYSIS_FIRST_MODE) {
+            const sIdx = asset.sourceIndex ?? expandedIndex;
+            const sourceDataUri = assets[sIdx]?.dataUri ?? assets[expandedIndex]?.dataUri ?? asset.dataUri;
+            let sourcePreviewUrl = sourceDataUri;
+            try {
+                sourcePreviewUrl = await uploadDataUriToGcs(sourceDataUri);
+            } catch {
+                // keep dataUri fallback
+            }
+            return {
+                id: `master-analysis-${expandedIndex}-${Date.now()}`,
+                url: sourcePreviewUrl,
+                previewUrl: sourcePreviewUrl,
+                sourcePreviewUrl,
+                originalIndex: sIdx,
+                viewType,
+                score: 0,
+            };
+        }
+
         const bbox = tagsList[expandedIndex]?.productBBox || null;
         // ✅ 손 제거를 위해 handBox 전달
         const handBox = tagsList[expandedIndex]?.handBBox || undefined;
@@ -808,13 +900,35 @@ export const analyzeSensing = async (
 
     // 5) 디테일 컷: productBBox 있으면 손 있어도 safe-crop + box 우선
     const detailCuts: { sourceIndex: number; cutoutUrl: string; previewUrl: string }[] = [];
-
-    const detailCandidatesIdx = metaList
+    const baseDetailCandidates = metaList
         .map((m, i) => ({ m, i }))
         .filter(({ i }) => !!tagsList[i]?.productBBox)
-        .sort((a, b) => (b.m.qualityScore || 0) - (a.m.qualityScore || 0))
-        .slice(0, 4)
+        .sort((a, b) => (b.m.qualityScore || 0) - (a.m.qualityScore || 0));
+    const detailLimit = ANALYSIS_FIRST_MODE
+        ? Math.min(SAAS_FAST_MODE ? 1 : 2, DETAIL_CANDIDATE_LIMIT)
+        : SAAS_FAST_MODE
+            ? Math.min(2, DETAIL_CANDIDATE_LIMIT)
+            : DETAIL_CANDIDATE_LIMIT;
+    const filteredDetailCandidates = baseDetailCandidates.filter(({ m, i }) => {
+        if (!ANALYSIS_FIRST_MODE) return true;
+        const t = tagsList[i];
+        const textHeavy =
+            !!t?.hasChinese ||
+            !!t?.hasTextOverlay ||
+            (t?.textDensity || 0) >= 0.22 ||
+            !!m.overlayTextFacts?.hasChinese ||
+            !!m.overlayTextFacts?.hasLargeOverlay;
+        return !textHeavy;
+    });
+    const detailCandidatesIdx = (
+        filteredDetailCandidates.length > 0 ? filteredDetailCandidates : baseDetailCandidates
+    )
+        .slice(0, detailLimit)
         .map(({ i }) => i);
+
+    if (ANALYSIS_FIRST_MODE) {
+        console.log(`[Sensing] ANALYSIS_FIRST_MODE: light detail extraction enabled (${detailCandidatesIdx.length} candidates)`);
+    }
 
     for (const idx of detailCandidatesIdx) {
         const t = tagsList[idx];
@@ -857,10 +971,18 @@ export const analyzeSensing = async (
         try {
             const previewBase64 = await whitePreviewFromImageUrl(cutoutUrl, 800);
             const previewUrl = await uploadDataUriToGcs(previewBase64);
-            detailCuts.push({ sourceIndex: idx, cutoutUrl, previewUrl });
+            detailCuts.push({
+                sourceIndex: expandedAssets[idx].sourceIndex ?? idx,
+                cutoutUrl,
+                previewUrl
+            });
         } catch (e) {
             console.warn("[Detail] preview upload failed", e);
-            detailCuts.push({ sourceIndex: idx, cutoutUrl, previewUrl: cutoutUrl });
+            detailCuts.push({
+                sourceIndex: expandedAssets[idx].sourceIndex ?? idx,
+                cutoutUrl,
+                previewUrl: cutoutUrl
+            });
         }
     }
 

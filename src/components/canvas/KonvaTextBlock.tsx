@@ -11,15 +11,72 @@ interface KonvaTextProps {
     stageWidth: number;
     stageHeight: number;
     safeAreaPct: number;
+    safeBounds?: { x: number; y: number; width: number; height: number };
+    autoFontScale?: boolean;
+    overflowGuard?: boolean;
+    minFontSize?: number;
+    maxLines?: number;
 }
 
-function fitFontSize(text: string, width: number, height: number, baseSize: number, lineHeight: number) {
-    let size = baseSize;
-    for (let i = 0; i < 6; i++) {
-        const approxLines = Math.ceil(((text || "").length * size * 0.55) / (width || 1));
-        const neededH = approxLines * size * (lineHeight || 1.2);
-        if (neededH <= height) break;
-        size = Math.max(10, Math.floor(size * 0.92));
+function estimateWrappedHeight(
+    text: string,
+    width: number,
+    fontSize: number,
+    lineHeight: number,
+    fontFamily: string
+) {
+    if (typeof document === "undefined") return fontSize * (lineHeight || 1.2);
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return fontSize * (lineHeight || 1.2);
+
+    ctx.font = `${fontSize}px ${fontFamily || "Pretendard"}`;
+    const maxWidth = Math.max(1, width || 1);
+    const raw = String(text || "");
+    const paragraphs = raw.split("\n");
+    let lineCount = 0;
+
+    for (const p of paragraphs) {
+        if (!p) {
+            lineCount += 1;
+            continue;
+        }
+        let line = "";
+        for (const ch of p) {
+            const next = line + ch;
+            if (ctx.measureText(next).width <= maxWidth) {
+                line = next;
+            } else {
+                lineCount += 1;
+                line = ch;
+            }
+        }
+        lineCount += 1;
+    }
+
+    return lineCount * fontSize * (lineHeight || 1.2);
+}
+
+function fitFontSize(
+    text: string,
+    width: number,
+    height: number,
+    baseSize: number,
+    lineHeight: number,
+    fontFamily: string,
+    minFontSize: number,
+    maxLines?: number
+) {
+    const minSize = Math.max(10, minFontSize || 10);
+    let size = Math.max(minSize, Math.floor(baseSize || 24));
+    const boxHeight = Math.max(20, height || 1000);
+
+    for (let i = 0; i < 24; i++) {
+        const neededH = estimateWrappedHeight(text, width, size, lineHeight, fontFamily);
+        const lineCount = Math.max(1, Math.round(neededH / Math.max(1, size * (lineHeight || 1.2))));
+        if (neededH <= boxHeight && (!maxLines || lineCount <= maxLines)) break;
+        if (size <= minSize) break;
+        size -= 1;
     }
     return size;
 }
@@ -33,7 +90,12 @@ export const KonvaTextBlock: React.FC<KonvaTextProps> = ({
     showGuides,
     stageWidth,
     stageHeight,
-    safeAreaPct
+    safeAreaPct,
+    safeBounds,
+    autoFontScale = true,
+    overflowGuard = true,
+    minFontSize = 24,
+    maxLines
 }) => {
     const shapeRef = useRef<any>(null);
     const trRef = useRef<any>(null);
@@ -66,22 +128,39 @@ export const KonvaTextBlock: React.FC<KonvaTextProps> = ({
 
         // 2) Safe Area Overflow
         const safeMargin = (stageWidth * safeAreaPct) / 100;
+        const safeX = safeBounds?.x ?? safeMargin;
+        const safeY = safeBounds?.y ?? safeMargin;
+        const safeW = safeBounds?.width ?? (stageWidth - safeMargin * 2);
+        const safeH = safeBounds?.height ?? (stageHeight - safeMargin * 2);
         const safeOverflow =
-            rect.x < safeMargin - 1 ||
-            rect.y < safeMargin - 1 ||
-            rect.x + rect.width > stageWidth - safeMargin + 1 ||
-            rect.y + rect.height > stageHeight - safeMargin + 1;
+            rect.x < safeX - 1 ||
+            rect.y < safeY - 1 ||
+            rect.x + rect.width > safeX + safeW + 1 ||
+            rect.y + rect.height > safeY + safeH + 1;
 
         setOverflow(boxOverflow || safeOverflow);
-    }, [block.text, block.x, block.y, block.width, block.height, showGuides, stageWidth, stageHeight, safeAreaPct]);
+    }, [block.text, block.x, block.y, block.width, block.height, showGuides, stageWidth, stageHeight, safeAreaPct, safeBounds]);
 
-    const finalFontSize = fitFontSize(
-        block.text,
-        block.width,
-        block.height || 1000,
-        block.fontSize || 24,
-        block.lineHeight || 1.2
-    );
+    const finalFontSize = autoFontScale
+        ? fitFontSize(
+            block.text,
+            block.width,
+            block.height || 1000,
+            block.fontSize || 24,
+            block.lineHeight || 1.2,
+            block.fontFamily || "Pretendard",
+            minFontSize,
+            maxLines
+        )
+        : Math.max(minFontSize, block.fontSize || 24);
+
+    const lineHeight = block.lineHeight || 1.2;
+    const cappedHeight = (overflowGuard && maxLines)
+        ? Math.max(1, finalFontSize * lineHeight * maxLines)
+        : block.height;
+
+    const resolvedWeight = Number(block.fontWeight ?? block.weight ?? 500);
+    const resolvedStyle = resolvedWeight >= 700 ? "bold" : "normal";
 
     return (
         <Group>
@@ -105,14 +184,14 @@ export const KonvaTextBlock: React.FC<KonvaTextProps> = ({
                 x={block.x}
                 y={block.y}
                 width={block.width}
-                height={block.height}
+                height={cappedHeight}
                 fontSize={finalFontSize}
                 fontFamily={block.fontFamily || "Pretendard"}
                 fill={block.color}
                 align={block.align}
                 wrap={"word"}
                 lineHeight={block.lineHeight || 1.2}
-                fontStyle={block.fontWeight === 700 ? "bold" : "normal"}
+                fontStyle={resolvedStyle}
                 draggable={draggable}
                 onClick={(e) => onSelect(e.evt.shiftKey)}
                 onTap={(e) => onSelect(e.evt.shiftKey)}

@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { ProductAnalysisReport, MasterCut } from "../../types";
+import React from "react";
+import { ProductAnalysisReport } from "../../types";
 
 interface ProductAnalysisModalProps {
     isOpen: boolean;
@@ -21,6 +21,14 @@ const ProductAnalysisModal: React.FC<ProductAnalysisModalProps> = ({
     // Dual-Master Check
     const masterCuts = report.masterCuts || [];
     const hasDualMaster = masterCuts.length > 0;
+    const masterGate = report.masterGate;
+    const gatePass = masterGate?.pass ?? (masterCuts.length >= 4);
+    const gateReasons = masterGate?.reasons || [];
+    const gateSoftWarnings = masterGate?.softWarnings || [];
+    const gateMode = masterGate?.gateMode || "strict95";
+    const gateChecks = masterGate?.checks;
+    const hasDiversityWarning = !!gateChecks && !gateChecks.diversityPass &&
+        gateSoftWarnings.some((w) => String(w).includes("MASTER_DIVERSITY"));
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
@@ -35,7 +43,7 @@ const ProductAnalysisModal: React.FC<ProductAnalysisModalProps> = ({
                             </svg>
                         </div>
                         <div>
-                            <h3 className="font-bold text-lg leading-tight">Sensing Candidate Review</h3>
+                            <h3 className="font-bold text-lg leading-tight">Final Master Review</h3>
                             <p className="text-[11px] text-blue-100 opacity-90 font-mono">
                                 Powered by Gemini 3.0 Pro & BiRefNet v2
                             </p>
@@ -55,9 +63,52 @@ const ProductAnalysisModal: React.FC<ProductAnalysisModalProps> = ({
                         <div className="flex items-center justify-between mb-3 px-1">
                             <span className="text-sm font-bold text-gray-800 flex items-center gap-2">
                                 <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
-                                SENSING PREVIEW (PRE-FINAL)
+                                FINAL MASTER (LOCKED)
                             </span>
                             <span className="text-xs text-gray-400">These assets will be used for creation</span>
+                        </div>
+
+                        <div className="mb-3 flex flex-wrap items-center gap-2 text-[11px]">
+                            <span className={`px-2 py-1 rounded-full border ${masterCuts.length >= 4 ? "bg-green-50 text-green-700 border-green-200" : "bg-red-50 text-red-700 border-red-200"}`}>
+                                4-View {masterCuts.length >= 4 ? "PASS" : "FAIL"}
+                            </span>
+                            {gateChecks && (
+                                <>
+                                    <span className={`px-2 py-1 rounded-full border ${gateChecks.identityPass ? "bg-green-50 text-green-700 border-green-200" : "bg-red-50 text-red-700 border-red-200"}`}>
+                                        IDENTITY {gateChecks.identityPass ? "PASS" : "FAIL"}
+                                    </span>
+                                    <span className={`px-2 py-1 rounded-full border ${gateChecks.diversityPass
+                                        ? "bg-green-50 text-green-700 border-green-200"
+                                        : hasDiversityWarning
+                                            ? "bg-amber-50 text-amber-700 border-amber-200"
+                                            : "bg-red-50 text-red-700 border-red-200"}`}>
+                                        DIVERSITY {gateChecks.diversityPass ? "PASS" : hasDiversityWarning ? "WARN" : "FAIL"}
+                                    </span>
+                                    <span className={`px-2 py-1 rounded-full border ${gateChecks.qualityPass ? "bg-green-50 text-green-700 border-green-200" : "bg-red-50 text-red-700 border-red-200"}`}>
+                                        QUALITY {gateChecks.qualityPass ? "PASS" : "FAIL"}
+                                    </span>
+                                </>
+                            )}
+                            <span className={`px-2 py-1 rounded-full border ${masterGate?.kpiPass95 ? "bg-green-50 text-green-700 border-green-200" : "bg-red-50 text-red-700 border-red-200"}`}>
+                                KPI95 {masterGate?.kpiPass95 ? "PASS" : "FAIL"}
+                            </span>
+                            {typeof masterGate?.kpiPassUsable === "boolean" && (
+                                <span className={`px-2 py-1 rounded-full border ${masterGate?.kpiPassUsable ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-red-50 text-red-700 border-red-200"}`}>
+                                    KPI-USABLE {masterGate?.kpiPassUsable ? "PASS" : "FAIL"}
+                                </span>
+                            )}
+                            <span className="px-2 py-1 rounded-full border bg-slate-50 text-slate-700 border-slate-200">
+                                MODE {gateMode.toUpperCase()}
+                            </span>
+                            <span className={`px-2 py-1 rounded-full border font-bold ${gatePass ? "bg-blue-50 text-blue-700 border-blue-200" : "bg-red-50 text-red-700 border-red-200"}`}>
+                                HARD GATE {gatePass ? "OPEN" : "LOCKED"}
+                            </span>
+                            {!gatePass && gateReasons.length > 0 && (
+                                <span className="text-red-600">사유: {gateReasons.join(", ")}</span>
+                            )}
+                            {gatePass && gateSoftWarnings.length > 0 && (
+                                <span className="text-amber-600">경고: {gateSoftWarnings.join(", ")}</span>
+                            )}
                         </div>
 
                         {hasDualMaster ? (
@@ -66,7 +117,7 @@ const ProductAnalysisModal: React.FC<ProductAnalysisModalProps> = ({
                                     <div key={cut.id || idx} className="group relative aspect-square bg-gray-50 rounded-xl overflow-hidden border-2 border-dashed border-gray-200 hover:border-blue-400 transition-colors">
                                         {/* Checkerboard Pattern for Transparency feel (optional, but preview is white bg) */}
                                         <img
-                                            src={(cut as any).sourcePreviewUrl || cut.previewUrl}
+                                            src={cut.previewUrl || (cut as any).sourcePreviewUrl}
                                             alt={`Master ${idx + 1}`}
                                             className="w-full h-full object-contain p-4 transition-transform duration-500 group-hover:scale-105"
                                         />
@@ -157,8 +208,8 @@ const ProductAnalysisModal: React.FC<ProductAnalysisModalProps> = ({
                     <div className="text-center px-4 py-2 bg-yellow-50 rounded-lg border border-yellow-100 text-xs text-yellow-700 flex items-start gap-2 justify-center">
                         <span className="text-base">💡</span>
                         <span className="text-left">
-                            This is a <b>sensing preview</b> before final master-lock. <br />
-                            Final transparent master verification happens in the next popup after Factory QA.
+                            This is the <b>final master after Factory QA</b>. <br />
+                            Approving here will proceed directly to section planning and rendering.
                         </span>
                     </div>
 
@@ -174,9 +225,13 @@ const ProductAnalysisModal: React.FC<ProductAnalysisModalProps> = ({
                     </button>
                     <button
                         onClick={onApprove}
-                        className="flex-[2] py-3.5 px-6 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 shadow-lg shadow-blue-200/50 hover:shadow-xl hover:shadow-blue-300/50 transition-all flex items-center justify-center gap-2 text-sm transform hover:-translate-y-0.5"
+                        disabled={!gatePass}
+                        className={`flex-[2] py-3.5 px-6 text-white font-bold rounded-xl shadow-lg transition-all flex items-center justify-center gap-2 text-sm ${gatePass
+                            ? "bg-blue-600 hover:bg-blue-700 shadow-blue-200/50 hover:shadow-xl hover:shadow-blue-300/50 transform hover:-translate-y-0.5"
+                            : "bg-gray-400 cursor-not-allowed opacity-70"
+                            }`}
                     >
-                        <span>PROCEED TO MASTER LOCK</span>
+                        <span>{gatePass ? "APPROVE FINAL MASTER & START" : "4-VIEW + KPI PASS REQUIRED"}</span>
                         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
                         </svg>

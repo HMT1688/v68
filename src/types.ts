@@ -80,10 +80,21 @@ export interface SmartCrop extends NormalizedRect {
 }
 
 export interface OverlayTextFacts {
+  source?: "SENSING" | "STEP2B_OCR" | "USER" | "RULE";
+  confidence?: number; // 0..1
+  rawText?: string;
+  translatedTextKo?: string;
   detectedText?: string;
   languageHint?: string;
   normalizedFactsKo?: string[];
   numbers?: Array<{ key: string; value: string }>;
+  schema?: {
+    productNameKo?: string;
+    sizeSpecs?: string[];
+    materialSpecs?: string[];
+    careNotes?: string[];
+    notices?: string[];
+  };
   hasNonKoreanText?: boolean;
   hasChinese?: boolean;
   hasLargeOverlay?: boolean;
@@ -98,6 +109,7 @@ export interface OverlayTextFacts {
 export interface AssetMetadata {
   id?: string; // New: Unique ID for assets
   fileIndex: number;
+  sourceFileIndex?: number; // original input index before collage/slice expansion
   viewType: string;
   viewTypeConfidence?: number; // 0..1
   qualityScore: number;
@@ -153,6 +165,7 @@ export interface TemplateSlots {
 export interface GenerationParams {
   prompt: string;
   engine: string;
+  fallbackModelId?: string;
   negativePrompt?: string;
 }
 
@@ -207,6 +220,7 @@ export interface ProductAnalysisReport {
   recommendedPageCount: number;
   productDescription?: string;
   masterCuts?: MasterCut[]; // [NEW] Dual-Master Storage
+  masterGate?: MasterGateReport;
 }
 
 /**
@@ -240,6 +254,48 @@ export interface MasterCut {
   originalIndex: number;
   viewType: string;   // 'front' | 'back' | 'detail' | ...
   score: number;
+}
+
+export type MasterViewType = "front" | "side" | "back" | "detail" | "three_quarter";
+
+export interface MasterView {
+  id: string;
+  viewType: MasterViewType;
+  url: string; // transparent cutout url
+  previewUrl: string; // white preview url
+  source: "factory" | "step2_5_gen" | "fallback";
+  score?: number;
+}
+
+export interface MasterGateReport {
+  requiredViews: number;
+  hasFourViews: boolean;
+  kpiPass95: boolean;
+  kpiPassUsable?: boolean;
+  gateMode?: "strict95" | "usable";
+  checks?: {
+    identityPass: boolean;
+    diversityPass: boolean;
+    qualityPass: boolean;
+    identityReasons: string[];
+    diversityReasons: string[];
+    qualityReasons: string[];
+    diversityRelaxed?: boolean;
+    hardBlockReasons?: string[];
+  };
+  planarProfile?: {
+    isPlanar: boolean;
+    depthVariance: number;
+    structuralSimilarity: number;
+    bboxAspectVariance: number;
+    depthVariancePass: boolean;
+    structuralSimilarityPass: boolean;
+    bboxAspectPass: boolean;
+    sampleCount: number;
+  };
+  softWarnings?: string[];
+  pass: boolean;
+  reasons: string[];
 }
 
 export interface VisualDNA {
@@ -304,8 +360,28 @@ export interface MasterQualityReport {
   edgeQuality: number;     // 0~100
   masterScore: number;     // 0~100
   pass95: boolean;
+  passUsable?: boolean;
+  usableFailReasons?: string[];
   hardFailReasons: string[];
   diagnostics?: Record<string, any>;
+}
+
+export interface PipelineStepTelemetry {
+  step: string;
+  startedAt: string;
+  endedAt: string;
+  durationMs: number;
+  status: "success" | "error" | "skipped";
+  retries: number;
+  error?: string;
+}
+
+export interface PipelineTelemetryReport {
+  startedAt: string;
+  endedAt: string;
+  totalMs: number;
+  failureReasons: Record<string, number>;
+  steps: PipelineStepTelemetry[];
 }
 
 export interface SectionProgressState {
@@ -322,6 +398,28 @@ export interface Section {
   title: string;
   copy: string;
   textBlocks: TextBlock[];
+  textSafeArea?: { top: number; left: number; right: number; bottom: number }; // % inset from stage edges
+  contentPadding?: number; // % inner padding inside safe area
+  maxTitleLines?: number;
+  autoFontScale?: boolean;
+  overflowGuard?: boolean;
+  minFontSize?: number; // px
+  leftPanelWidth?: number; // % (split layouts)
+  rightPanelWidth?: number; // % (split layouts)
+  styleLevel?: 0 | 1 | 2 | 3;
+  renderMode?: "text_dominant" | "clean_layout" | "contextual_compose" | "studio_reconstruct" | "IMAGE" | "TEXT_ONLY";
+  identityLock?: "absolute" | "strong" | "strict";
+  allowBackgroundGen?: boolean;
+  allowLightingAdjust?: boolean;
+  allowContextInsert?: boolean;
+  allowSurfaceEnhance?: boolean;
+  identityConstraints?: {
+    silhouetteSimilarityMin?: number;
+    alphaCoverageDeltaMax?: number;
+    bboxRatioDeltaMax?: number;
+    patternConsistencyMin?: number;
+    colorDeviationMax?: number;
+  };
   imageLayers?: ImageLayer[];
   imageStyle?: { boxShadow?: string; border?: string };
   layerStack?: LayerStack;
@@ -330,6 +428,7 @@ export interface Section {
   content?: SectionContent;
   layout?: string;
   generationParams?: GenerationParams;
+  engine?: string;
   templateId?: string;
   templateSlots?: TemplateSlots;
   anchor?: string;
@@ -344,7 +443,6 @@ export interface Section {
   visualPrompt?: string;
   aspectRatio: "1:1" | "4:3" | "16:9" | "4:3 portrait" | "16:9 portrait" | "3:1" | "4:1" | "auto" | "3:2" | "2:3" | "3:4" | "9:16";
   bgStyle?: "WHITE" | "GRADIENT";
-  renderMode?: "IMAGE" | "TEXT_ONLY";
   qaScore?: number;
   qaNotes?: string;
   sourceFileIndex?: number;
@@ -413,7 +511,10 @@ export interface PipelineFlags {
   productSimPoolIndices?: number[];
   primaryAnchorIndex?: number;
   masterCuts?: MasterCut[];
+  masterViews?: MasterView[];
+  masterGate?: MasterGateReport;
   masterQualityReport?: MasterQualityReport;
+  telemetry?: PipelineTelemetryReport;
 }
 
 export type ProjectState = Project; // Alias for backward compatibility

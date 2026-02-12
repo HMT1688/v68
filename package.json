@@ -12,7 +12,10 @@
     "test": "node tools/run-with-esbuild.mjs vitest run",
     "typecheck": "tsc --noEmit",
     "lint": "npm run typecheck",
-    "ci": "npm run typecheck && npm test && npm run build"
+    "ci": "npm run typecheck && npm test && npm run build",
+    "template:slice": "powershell -ExecutionPolicy Bypass -File tools\\template_slice.ps1",
+    "template:learn": "powershell -ExecutionPolicy Bypass -File tools\\template_learn_v1.ps1",
+    "template:refresh": "npm run template:slice && npm run template:learn"
   },
   "dependencies": {
     "@fal-ai/serverless-client": "^0.15.0",

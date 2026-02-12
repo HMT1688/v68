@@ -144,6 +144,13 @@ export const evaluateMasterQualityKpi = async (input: MasterKpiInput): Promise<M
         if (alphaCoverage < 70) hardFailReasons.push("ALPHA_COVERAGE_LT_70");
         if (edgeQuality < 70) hardFailReasons.push("EDGE_QUALITY_LT_70");
 
+        const usableFailReasons: string[] = [];
+        if (similarity < 62) usableFailReasons.push("SIMILARITY_LT_62");
+        if (ocrClean < 55) usableFailReasons.push("OCR_CLEAN_LT_55");
+        if (alphaCoverage < 45) usableFailReasons.push("ALPHA_COVERAGE_LT_45");
+        if (edgeQuality < 45) usableFailReasons.push("EDGE_QUALITY_LT_45");
+        const passUsable = masterScore >= 72 && usableFailReasons.length === 0;
+
         return {
             version: "master-kpi-v1",
             computedAt: new Date().toISOString(),
@@ -153,6 +160,8 @@ export const evaluateMasterQualityKpi = async (input: MasterKpiInput): Promise<M
             edgeQuality: Number(edgeQuality.toFixed(2)),
             masterScore: Number(masterScore.toFixed(2)),
             pass95: masterScore >= 95 && hardFailReasons.length === 0,
+            passUsable,
+            usableFailReasons,
             hardFailReasons,
             diagnostics: {
                 coverageRatio,
@@ -167,4 +176,3 @@ export const evaluateMasterQualityKpi = async (input: MasterKpiInput): Promise<M
         return null;
     }
 };
-

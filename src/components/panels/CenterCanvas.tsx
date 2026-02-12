@@ -364,6 +364,18 @@ export const CenterCanvas: React.FC<CenterCanvasProps> = ({
               if (w && h) ratioVal = w / h;
 
               const stageHeight = stageWidth / ratioVal;
+              const textSafeArea = section.textSafeArea || { top: SAFE_MARGIN_PCT, left: SAFE_MARGIN_PCT, right: SAFE_MARGIN_PCT, bottom: SAFE_MARGIN_PCT };
+              const contentPadding = Number.isFinite(section.contentPadding as any) ? Number(section.contentPadding) : 2;
+              const safeLeftPct = Math.max(0, Math.min(100, textSafeArea.left + contentPadding));
+              const safeTopPct = Math.max(0, Math.min(100, textSafeArea.top + contentPadding));
+              const safeRightEdgePct = Math.max(safeLeftPct + 1, Math.min(100, 100 - textSafeArea.right - contentPadding));
+              const safeBottomEdgePct = Math.max(safeTopPct + 1, Math.min(100, 100 - textSafeArea.bottom - contentPadding));
+              const safeBounds = {
+                x: toPx(safeLeftPct, stageWidth),
+                y: toPx(safeTopPct, stageHeight),
+                width: toPx(safeRightEdgePct - safeLeftPct, stageWidth),
+                height: toPx(safeBottomEdgePct - safeTopPct, stageHeight),
+              };
               const bgColor = SECTION_TONE_MAP[section.type]?.bg || "#ffffff";
               const isSectionSelected = selectedSectionId === section.id;
               const progress = sectionProgressMap?.[section.id];
@@ -420,10 +432,10 @@ export const CenterCanvas: React.FC<CenterCanvasProps> = ({
                       {/* [V68 Step 16] Safe area guide (5% margin) */}
                       {uiMode === "EDIT" && (
                         <Rect
-                          x={toPx(SAFE_MARGIN_PCT, stageWidth)}
-                          y={toPx(SAFE_MARGIN_PCT, stageHeight)}
-                          width={toPx(100 - SAFE_MARGIN_PCT * 2, stageWidth)}
-                          height={toPx(100 - SAFE_MARGIN_PCT * 2, stageHeight)}
+                          x={safeBounds.x}
+                          y={safeBounds.y}
+                          width={safeBounds.width}
+                          height={safeBounds.height}
                           stroke="rgba(255,0,0,0.35)"
                           dash={[10, 8]}
                           listening={false}
@@ -508,6 +520,11 @@ export const CenterCanvas: React.FC<CenterCanvasProps> = ({
                           stageWidth={stageWidth}
                           stageHeight={stageHeight}
                           safeAreaPct={SAFE_MARGIN_PCT}
+                          safeBounds={safeBounds}
+                          autoFontScale={section.autoFontScale !== false}
+                          overflowGuard={section.overflowGuard !== false}
+                          minFontSize={Math.max(24, Number(section.minFontSize || 24))}
+                          maxLines={block.type === "TITLE" ? Math.max(1, Number(section.maxTitleLines || 2)) : undefined}
                         />
                       ))}
                     </Layer>

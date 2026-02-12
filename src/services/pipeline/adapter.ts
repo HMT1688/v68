@@ -24,6 +24,11 @@ export const adaptPlanToProject = (plan: Plan): Project => {
         layout: s.layout || "text_block_v1",
         textBlocks: s.textBlocks || [],
         generationParams: s.generationParams,
+        templateId: s.templateId,
+        templateClass: s.templateClass,
+        templateSlots: s.templateSlots,
+        layerStack: s.layerStack,
+        assetOrder: s.assetOrder,
         imageLayers: s.imageLayers,                                       // [V68 Fix] Step 8 레이어 보존
         imageUrl: s.content?.image || (s as any).imageUrl || "",          // [V68 Fix] content.image → imageUrl 매핑
 

@@ -1,0 +1,63 @@
+{
+  "generatedAt": "2026-02-11T15:44:45.440Z",
+  "inputCount": 3,
+  "masterSourceIndex": 0,
+  "masterGate": {
+    "requiredViews": 4,
+    "hasFourViews": true,
+    "kpiPass95": false,
+    "kpiPassUsable": false,
+    "gateMode": "usable",
+    "checks": {
+      "identityPass": false,
+      "diversityPass": true,
+      "qualityPass": false,
+      "identityReasons": [
+        "MASTER_IDENTITY_SIM_LT_62",
+        "MASTER_IDENTITY_ALPHA_LT_45"
+      ],
+      "diversityReasons": [],
+      "qualityReasons": [
+        "MASTER_KPI_USABLE_FAIL"
+      ]
+    },
+    "pass": false,
+    "reasons": [
+      "MASTER_IDENTITY_SIM_LT_62",
+      "MASTER_IDENTITY_ALPHA_LT_45",
+      "MASTER_KPI_USABLE_FAIL"
+    ]
+  },
+  "masterKpi": null,
+  "masterViews": [
+    {
+      "viewType": "front",
+      "source": "factory",
+      "score": 25,
+      "url": "https://v3b.fal.media/files/b/0a8e1053/OfkWgvs1J_kMtpfLnVi1h_1770824511971.jpeg",
+      "previewUrl": "https://v3b.fal.media/files/b/0a8e1053/OfkWgvs1J_kMtpfLnVi1h_1770824511971.jpeg"
+    },
+    {
+      "viewType": "side",
+      "source": "factory",
+      "score": 81.67,
+      "url": "https://v3b.fal.media/files/b/0a8e1060/pnxrAPG2IipClnFQTs0fD_yD95QTXe.png",
+      "previewUrl": "https://v3b.fal.media/files/b/0a8e1061/YdE9Qbo7zqa4YY6lDFPIr_1770824648186.jpeg"
+    },
+    {
+      "viewType": "back",
+      "source": "factory",
+      "score": 81.67,
+      "url": "https://v3b.fal.media/files/b/0a8e1061/m340k_aI_NrJTppHKES47_GNuTUwd0.png",
+      "previewUrl": "https://v3b.fal.media/files/b/0a8e1061/SUVe89sxBhtz6C2agxT59_1770824651417.jpeg"
+    },
+    {
+      "viewType": "detail",
+      "source": "step2_5_gen",
+      "score": 81.67,
+      "url": "https://v3b.fal.media/files/b/0a8e1064/YgRnzCuAdBIDpEXciDiKU_mXe2oFqD.png",
+      "previewUrl": "https://v3b.fal.media/files/b/0a8e1064/u4EjnRxvL5bEP8-0QJAsG_1770824682711.jpeg"
+    }
+  ],
+  "detailSeedCount": 2
+}

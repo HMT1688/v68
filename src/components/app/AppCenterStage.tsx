@@ -109,6 +109,7 @@ export const AppCenterStage: React.FC<AppCenterStageProps> = ({ controller }) =>
               logs={pipeline.logs}
               progress={pipeline.stageProgress?.percent}
               stageProgress={pipeline.stageProgress}
+              telemetry={pipeline.project.pipelineFlags?.telemetry}
               sectionProgress={pipeline.sectionProgress}
             />
           </div>

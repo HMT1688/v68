@@ -34,6 +34,27 @@ export const AppMegaLayout: React.FC<AppMegaLayoutProps> = ({
 
     const doneSections = (pipeline.sectionProgress || []).filter((s) => s.status === "success" || s.status === "fallback").length;
     const totalSections = (pipeline.sectionProgress || []).length || pipeline.project.plan?.sections?.length || 0;
+    const stageLabelMap: Record<string, string> = {
+        IDLE: "대기",
+        A_IMPORT: "입력",
+        A_SENSING: "센싱/OCR",
+        B_MASTER_STRATEGY: "정본 전략",
+        B_MASTER_LOCK: "정본 고정",
+        C_TRACKING: "에셋 추적",
+        C_PLAN: "재개",
+        D_SECTION_SPEC: "섹션 기획",
+        E_CREATE: "이미지 생성",
+        F_ADAPT: "렌더/정리",
+        MASTER_READY: "정본 확인",
+        MASTER_FAILED: "정본 실패",
+        COMPLETED: "완료",
+        ERROR: "오류",
+        SENSING: "센싱",
+        PLANNING: "기획",
+        CREATING: "생성",
+    };
+    const stageCode = pipeline.stageProgress?.stage || pipeline.project.currentStage || "IDLE";
+    const stageLabel = stageLabelMap[stageCode] || stageCode;
 
     // MVP Mode: Force Dark Theme & Simplified Layout
     // const isControlPanelOpen = true; // Always open left panel as main control
@@ -102,7 +123,7 @@ export const AppMegaLayout: React.FC<AppMegaLayoutProps> = ({
 
                             <div className="glass-panel" style={{ padding: "4px 10px", borderRadius: 999, marginLeft: 10, background: '#111', border: '1px solid #333' }}>
                                 <span style={{ fontSize: 11, color: '#D4FF00', fontWeight: 700 }}>
-                                    {pipeline.stageProgress?.stage || "IDLE"} · {Math.round(pipeline.stageProgress?.percent || 0)}%
+                                    {stageLabel} · {Math.round(pipeline.stageProgress?.percent || 0)}%
                                 </span>
                             </div>
 

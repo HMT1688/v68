@@ -3,6 +3,22 @@ import { GoogleGenerativeAI } from "@google/generative-ai";
 import { executeWithRateLimit, noteRateLimitHit, registerDegrade } from "./rateLimiter";
 import { gemini } from "../../config/modelRegistry";
 
+const viteEnv = ((import.meta as any)?.env || {}) as Record<string, any>;
+const nodeEnv =
+    typeof process !== "undefined" && (process as any)?.env
+        ? ((process as any).env as Record<string, any>)
+        : {};
+const env = (key: string, fallback = "") => String(viteEnv[key] ?? nodeEnv[key] ?? fallback);
+const toBool = (value: string, fallback = false) => {
+    const norm = String(value || "").trim().toLowerCase();
+    if (!norm) return fallback;
+    if (["1", "true", "yes", "on"].includes(norm)) return true;
+    if (["0", "false", "no", "off"].includes(norm)) return false;
+    return fallback;
+};
+const SAAS_FAST_MODE = toBool(env("VITE_SAAS_FAST_MODE", "false"), false);
+const FAST_SKIP_GEMINI_PRO = toBool(env("VITE_FAST_SKIP_GEMINI_PRO", SAAS_FAST_MODE ? "true" : "false"), SAAS_FAST_MODE);
+
 // [V68 Update] User defined strict fallback chain (Single Source of Truth)
 export const gemini_models = {
     PRIMARY: gemini.PRIMARY,
@@ -25,6 +41,10 @@ export const getGeminiClient = () => {
             genAI: {
                 getGenerativeModel: ({ model, generationConfig }: any) => ({
                     generateContent: async (contents: any) => {
+                        if (typeof model === "string" && /gemini-1\.5/i.test(model)) {
+                            throw new Error(`[Gemini Config] Deprecated model blocked: ${model}`);
+                        }
+                        console.debug(`[Gemini Proxy] model=${model}`);
                         const response = await fetch("/api/gemini/generateContent", {
                             method: "POST",
                             headers: { "Content-Type": "application/json" },
@@ -121,13 +141,22 @@ export const requestGeminiWithFallback = async (
     label: string = "Gemini Request",
     options: any = {} // [V68 Fix] Allow 3rd argument (tier/metadata) to avoid argument count error
 ): Promise<any> => {
-    // [V68 Update] Strict 3-Layer Chain per User Request
-    // 3-Pro: 0 Retry (Immediate Fallback) -> Flash: 1 Retry -> 2.5-Pro: 0 Retry
-    const CHAIN = [
+    const DEFAULT_CHAIN = [
         { id: MODELS.PRIMARY, name: "Gemini 3 Pro", maxRetries: 0 },
         { id: MODELS.SECONDARY, name: "Gemini 3 Flash", maxRetries: 1 },
         { id: MODELS.TERTIARY, name: "Gemini 2.5 Pro", maxRetries: 0 }
     ];
+    const FAST_CHAIN = FAST_SKIP_GEMINI_PRO
+        ? [
+            { id: MODELS.SECONDARY, name: "Gemini 3 Flash", maxRetries: 0 },
+            { id: MODELS.TERTIARY, name: "Gemini 2.5 Pro", maxRetries: 0 },
+        ]
+        : [
+            { id: MODELS.SECONDARY, name: "Gemini 3 Flash", maxRetries: 0 },
+            { id: MODELS.PRIMARY, name: "Gemini 3 Pro", maxRetries: 0 },
+            { id: MODELS.TERTIARY, name: "Gemini 2.5 Pro", maxRetries: 0 },
+        ];
+    const CHAIN = SAAS_FAST_MODE ? FAST_CHAIN : DEFAULT_CHAIN;
 
     const fallbackFrom = CHAIN[0].id;
     let lastError: any = null;
@@ -196,7 +225,9 @@ export const requestGeminiWithFallback = async (
 
     // Failure
     console.error(`[Gemini] ❌ ${label}: All models failed.`, lastError);
-    window.dispatchEvent(new CustomEvent("gemini-quota-exhausted"));
+    if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("gemini-quota-exhausted"));
+    }
     throw new Error("Gemini Quota/Limit Exhausted (All Fallbacks Failed)");
 };
 

@@ -29,11 +29,14 @@ export const fal = {
     SAM2: "fal-ai/sam2/image",                  // input: image_url (string)  (옵션)
     CLARITY: "fal-ai/clarity-upscaler",         // input: image_url (string)
 
-    // Salvation (Edit)
-    NANO_BANANA_EDIT: "fal-ai/nano-banana-pro/edit", // input: image_urls (string[])  ✅ 배열
+    // Phase 1 Policy: unify generation/edit core on FLUX 2 Pro Edit
+    FLUX_2_PRIMARY: "fal-ai/flux-2-pro/edit",
+
+    // Salvation (Edit) - temporary Nano disable (alias to FLUX 2 Pro Edit)
+    NANO_BANANA_EDIT: "fal-ai/flux-2-pro/edit", // input: image_urls (string[])  ✅ 배열
 
     // Generation (T2I)
-    FLUX_PRO: "fal-ai/flux-pro/v1.1",           // input: prompt (string)
+    FLUX_PRO: "fal-ai/flux-pro/v1.1",           // legacy fallback
     FLUX_SCHNELL: "fal-ai/flux/schnell",        // input: prompt (string)
 
     // Img2Img / Variation
@@ -48,21 +51,22 @@ export const fal = {
     // Backward-compatible aliases (기존 코드 절대 안 깨지게)
     // --------------------
     // Step8 / 기존 코드에서 쓰던 명칭들
-    BG_PRIMARY: "fal-ai/flux-pro/v1.1",
+    BG_PRIMARY: "fal-ai/flux-2-pro/edit",
     BG_FALLBACK: "fal-ai/flux/schnell",
     VARIATION_REDUX: "fal-ai/flux-pro/v1.1/redux",
-    SALVATION_EDIT: "fal-ai/nano-banana-pro/edit",
+    SALVATION_EDIT: "fal-ai/flux-2-pro/edit",
 
     // 과거/혼재 키들
     REMBG: "fal-ai/birefnet/v2",
     SEGMENT: "fal-ai/birefnet/v2",
-    NANO_BANANA: "fal-ai/nano-banana-pro/edit",
+    NANO_BANANA: "fal-ai/flux-2-pro/edit",
 
 
     // Specialized (Required by falClient)
     FLUX_SUBJECT: "fal-ai/flux-subject",
-    PRODUCT_PHOTOGRAPHY: "fal-ai/image-apps-v2/product-photography", // input: product_image_url (string) + aspect_ratio (object)
+    PRODUCT_PHOTOGRAPHY: "fal-ai/image-apps-v2/product-photography", // [Deprecated in Phase1]
     FLUX_2_FLEX: "fal-ai/flux-2-flex",
+    FLUX_2_PRO_EDIT: "fal-ai/flux-2-pro/edit",
 } as const;
 
 export type falModel = typeof fal[keyof typeof fal];

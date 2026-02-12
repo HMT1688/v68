@@ -17,6 +17,7 @@ export const FAL_MODELS = {
     PRODUCT_PHOTOGRAPHY: endpoints.PRODUCT_PHOTOGRAPHY,
     SAM: endpoints.SAM2,
     FLUX2_FLEX: endpoints.FLUX_2_FLEX,
+    FLUX2_PRO_EDIT: endpoints.FLUX_2_PRO_EDIT,
 } as const;
 
 const FAL_DEBUG = ((globalThis as any).__FAL_DEBUG ||= {
@@ -111,6 +112,51 @@ interface FalSubscribeOptions {
     logs?: boolean;
     fallbackModelId?: string;
 }
+
+const isStr = (v: any): v is string => typeof v === "string" && v.trim().length > 0;
+const isStrArray = (v: any): v is string[] => Array.isArray(v) && v.length > 0 && v.every(isStr);
+
+export const validateFalInputSchema = (modelId: string, input: any): void => {
+    const id = String(modelId || "").toLowerCase();
+    const i = input || {};
+    const issues: string[] = [];
+
+    if (id.includes("nano-banana-pro/edit")) {
+        if (!isStrArray(i.image_urls)) issues.push("image_urls:string[] required");
+        if (typeof i.image_url !== "undefined") issues.push("image_url not allowed (use image_urls[])");
+    } else if (id.includes("product-photography")) {
+        if (!isStr(i.product_image_url)) issues.push("product_image_url:string required");
+    } else if (id.includes("/flux-pro/v1/fill")) {
+        if (!isStr(i.prompt)) issues.push("prompt:string required");
+        if (!isStr(i.image_url)) issues.push("image_url:string required");
+        if (!isStr(i.mask_url)) issues.push("mask_url:string required");
+    } else if (id.includes("/flux-pro/v1.1/redux")) {
+        if (!isStr(i.image_url)) issues.push("image_url:string required");
+        if (!isStr(i.prompt)) issues.push("prompt:string recommended");
+    } else if (id.includes("/flux-2-pro/edit")) {
+        if (!isStr(i.prompt)) issues.push("prompt:string required");
+        if (!isStrArray(i.image_urls)) issues.push("image_urls:string[] required");
+        if (typeof i.image_url !== "undefined") issues.push("image_url not allowed (use image_urls[])");
+    } else if (id.includes("/flux-pro/kontext")) {
+        if (!isStr(i.prompt)) issues.push("prompt:string required");
+        if (typeof i.aspect_ratio !== "undefined" && !isStr(i.aspect_ratio)) {
+            issues.push("aspect_ratio must be string enum");
+        }
+    } else if (
+        id.includes("/birefnet/") ||
+        id.includes("/sam2/") ||
+        id.includes("/sam-3/") ||
+        id.includes("clarity-upscaler")
+    ) {
+        if (!isStr(i.image_url)) issues.push("image_url:string required");
+    } else if (id.includes("/flux-pro/v1.1") || id.includes("/flux/schnell")) {
+        if (!isStr(i.prompt)) issues.push("prompt:string required");
+    }
+
+    if (issues.length > 0) {
+        throw new Error(`[FAL_INPUT_SCHEMA] model=${modelId} issues=${issues.join("; ")}`);
+    }
+};
 
 // --- Polling Helpers ---
 
@@ -283,6 +329,7 @@ export const subscribeFal = async (
     options: FalSubscribeOptions = {}
 ) => {
     requireFalClient();
+    validateFalInputSchema(modelId, input);
     const logs = options.logs ?? false;
 
     const jobKey = makeStableJobKey(modelId, input);
@@ -300,11 +347,45 @@ export const subscribeFal = async (
         return existingJob;
     }
 
+    const defaultFallbackModelId =
+        options.fallbackModelId ||
+        (modelId === FAL_MODELS.PRODUCT_PHOTOGRAPHY ? FAL_MODELS.FLUX_PRO : undefined);
+
+    const runFallbackModel = async (targetModel: string, logs: boolean) => {
+        const fallTier = inferFalTier(targetModel);
+        if (typeof window === "undefined") {
+            return executeWithRateLimit(fallTier, async () => {
+                console.log(`[FAL][SUBMIT][NODE][FALLBACK] model=${targetModel}`);
+                return await fal.subscribe(targetModel, { input, logs });
+            });
+        }
+        return executeWithRateLimit(fallTier, async () => {
+            const queued: any = await fetch("/api/fal/submit", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ modelId: targetModel, input, logs }),
+            }).then(r => r.json());
+
+            const requestId = queued.request_id;
+            let statusUrl = queued.status_url || `https://queue.fal.run/${targetModel}/requests/${requestId}/status`;
+            return runManualPolling(requestId, statusUrl, logs, queued, fallTier);
+        });
+    };
+
     // ✅ Race Mitigation: Create promise and SET immediately (Sync turn)
     const jobPromise = (async () => {
         try {
             const run = async (targetModel: string) => {
                 const tier = inferFalTier(targetModel);
+                if (typeof window === "undefined") {
+                    // Node/GST path: call FAL SDK directly (no local proxy required)
+                    return executeWithRateLimit(tier, async () => {
+                        FAL_DEBUG.submits++;
+                        FAL_DEBUG.byJobKey[jobKey].submits++;
+                        console.log(`[FAL][SUBMIT][NODE] model=${targetModel} jobKey=${jobKey.slice(0, 120)}...`);
+                        return await fal.subscribe(targetModel, { input, logs });
+                    });
+                }
                 return executeWithRateLimit(tier, async () => {
                     // 1. Submit
                     FAL_DEBUG.submits++;
@@ -338,29 +419,21 @@ export const subscribeFal = async (
             return await run(modelId);
         } catch (e: any) {
             const tier = inferFalTier(modelId);
+            const tryFallback = async (reason: string) => {
+                if (!defaultFallbackModelId) return null;
+                registerDegrade(tier);
+                console.warn(`[FAL] ${reason} on ${modelId}; degrading to ${defaultFallbackModelId}`);
+                return await runFallbackModel(defaultFallbackModelId, logs);
+            };
+
             if (isQuotaLikeError(e)) {
                 noteRateLimitHit(tier);
-                if (options.fallbackModelId) {
-                    registerDegrade(tier);
-                    console.warn(`[FAL] quota hit on ${modelId}; degrading to ${options.fallbackModelId}`);
-                    const fallbackModel = options.fallbackModelId;
-                    // Recursive call within the same promise context handled here
-                    const runFallback = async (targetModel: string) => {
-                        const fallTier = inferFalTier(targetModel);
-                        return executeWithRateLimit(fallTier, async () => {
-                            const queued: any = await fetch("/api/fal/submit", {
-                                method: "POST",
-                                headers: { "Content-Type": "application/json" },
-                                body: JSON.stringify({ modelId: targetModel, input, logs }),
-                            }).then(r => r.json());
-
-                            const requestId = queued.request_id;
-                            let statusUrl = queued.status_url || `https://queue.fal.run/${targetModel}/requests/${requestId}/status`;
-                            return runManualPolling(requestId, statusUrl, logs, queued, fallTier);
-                        });
-                    };
-                    return await runFallback(fallbackModel);
-                }
+                const fallbackResult = await tryFallback("quota hit");
+                if (fallbackResult) return fallbackResult;
+            }
+            if (modelId === FAL_MODELS.PRODUCT_PHOTOGRAPHY && defaultFallbackModelId) {
+                const fallbackResult = await tryFallback("PRODUCT_PHOTOGRAPHY call failed");
+                if (fallbackResult) return fallbackResult;
             }
             if (isSchema422Error(e)) {
                 const keys = Object.keys(input || {});

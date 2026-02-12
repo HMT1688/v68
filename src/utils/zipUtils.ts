@@ -49,11 +49,19 @@ const findEocdOffset = (bytes: Uint8Array) => {
   return -1;
 };
 
+const toOwnedUint8 = (input: Uint8Array) => {
+  const out = new Uint8Array(input.byteLength);
+  out.set(input);
+  return out;
+};
+
 const inflateRaw = async (compressed: Uint8Array) => {
   if (typeof DecompressionStream === "undefined") {
     throw new Error("DecompressionStream not available");
   }
-  const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+  // TS 5.7 typed-array variance: BlobPart expects ArrayBuffer-backed view.
+  const owned = toOwnedUint8(compressed);
+  const stream = new Blob([owned]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
   const buf = await new Response(stream).arrayBuffer();
   return new Uint8Array(buf);
 };
@@ -140,4 +148,3 @@ export const extractImagesFromZipFile = async (
 
   return out;
 };
-

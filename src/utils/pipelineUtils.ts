@@ -1,6 +1,7 @@
 import { GenPreset, Section, AssetMetadata, TextBlock, LogEntry, PipelineStage } from "../types";
 import { dataUriFromInline, fileToPart, withTimeout } from "../services/core/utils";
 import { removeBg, analyzeGeneratedImageQuality, generateProductMultiView } from "../services/apiService";
+import { getRunScoped, setRunScoped } from "../storage/runScoped";
 export { analyzeGeneratedImageQuality };
 
 export const makeSingleSection = (preset: GenPreset, sourceFileIndex: number): Section => {
@@ -140,21 +141,13 @@ export type RankBudget = {
     maxPoolItems?: number;
 };
 
-export const loadAssetPool = (): AssetPoolMap => {
-    try {
-        const raw = localStorage.getItem(ASSET_POOL_KEY);
-        return raw ? JSON.parse(raw) : {};
-    } catch {
-        return {};
-    }
+export const loadAssetPool = (runId?: string): AssetPoolMap => {
+    const pool = getRunScoped<AssetPoolMap>(ASSET_POOL_KEY, runId, {});
+    return pool || {};
 };
 
-export const saveAssetPool = (pool: AssetPoolMap) => {
-    try {
-        localStorage.setItem(ASSET_POOL_KEY, JSON.stringify(pool));
-    } catch {
-        // ignore
-    }
+export const saveAssetPool = (pool: AssetPoolMap, runId?: string) => {
+    setRunScoped(ASSET_POOL_KEY, runId, pool);
 };
 
 export const generateRankedImage = async (
@@ -250,4 +243,3 @@ export const generateRankedImage = async (
 
     return "";
 };
-

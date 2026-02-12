@@ -1,10 +1,37 @@
 // services/pipeline/step5_assets.ts
-import type { AssetMetadata, OverlayTextFacts, MasterEmbedding, MasterCut, MasterQualityReport } from "../../types";
+import type { AssetMetadata, OverlayTextFacts, MasterEmbedding, MasterCut, MasterQualityReport, MasterView, MasterGateReport } from "../../types";
 import { compareImageMetrics } from "../../utils/imageCompare";
 import type { MasterRefinement } from "./step4_factory";
 import { createImageEmbedding, cosineSimilarity } from "../../utils/imageEmbedding";
-import * as fal from "@fal-ai/serverless-client"; // URL upload
 import { evaluateMasterQualityKpi } from "../../utils/masterQualityKpi";
+import { uploadDataUriToGcs } from "../core/gcsClient";
+import { MASTER_GATE_MODE } from "../core/costGuard";
+import { getRunScoped, setRunScoped } from "../../storage/runScoped";
+import { getActiveRunId, purgeAllV68 } from "../../storage/runStorage";
+
+interface DetailCutSeed {
+    sourceIndex: number;
+    cutoutUrl: string;
+    previewUrl: string;
+}
+
+interface RunReuseContext {
+    runId?: string;
+    productFingerprint?: string;
+}
+
+interface AnchorReuseCache {
+    runId: string;
+    fingerprint: string;
+    primaryAnchor: string;
+    primaryAlpha: string;
+    sourceIndex: number;
+    qualityScore: number;
+    validated: boolean;
+}
+
+const ANCHOR_CACHE_KEY = "V68_ANCHOR_CACHE";
+const PRODUCT_FP_KEY = "V68_PRODUCT_FP";
 
 export interface MasterBundle {
     sourceIndex: number;
@@ -26,6 +53,14 @@ export interface AssetPool {
     rejected: string[];
     salvationCandidates?: string[]; // [V68] AI Generated Candidates
     masterKpi?: MasterQualityReport | null;
+    masterViews: MasterView[]; // hard contract: 4 views are finalized in Step2.5
+    masterGate?: MasterGateReport;
+    detailSeeds?: Array<{
+        sourceIndex: number;
+        alphaUrl: string;
+        previewUrl: string;
+        score?: number;
+    }>;
 
     // Legacy groups
     cutout: string[];
@@ -51,12 +86,15 @@ export const createAssetPool = async (
     sensingMetadata: AssetMetadata[],
     refinedAssets: string[], // Factory Output
     masterCandidate?: MasterRefinement,
-    masterCuts?: MasterCut[] // [NEW] From Step 2
+    masterCuts?: MasterCut[], // [NEW] From Step 2
+    detailCuts?: DetailCutSeed[], // [NEW] From Step 2 detail extraction
+    runContext?: RunReuseContext
 ): Promise<AssetPool> => {
     const getSimThresholdByViewType = (viewType?: string): number => {
         const vt = (viewType || "").toLowerCase();
-        if (vt.includes("lifestyle") || vt.includes("wearing") || vt.includes("use")) return 0.75;
-        return 0.85;
+        if (vt.includes("lifestyle") || vt.includes("wearing") || vt.includes("use")) return 0.5;
+        if (vt.includes("detail") || vt.includes("texture")) return 0.45;
+        return 0.55;
     };
 
     // 1. Initial Filtering (Clean vs Dirty)
@@ -72,8 +110,12 @@ export const createAssetPool = async (
     };
 
     sensingMetadata.forEach((meta, idx) => {
-        const originalUrl = originalAssets[idx]?.dataUri;
-        const refinedUrl = refinedAssets[idx];
+        const sourceIndex =
+            typeof meta.sourceFileIndex === "number" && Number.isFinite(meta.sourceFileIndex)
+                ? meta.sourceFileIndex
+                : meta.fileIndex;
+        const originalUrl = originalAssets[sourceIndex]?.dataUri || originalAssets[idx]?.dataUri;
+        const refinedUrl = refinedAssets[sourceIndex] || refinedAssets[idx];
 
         // "Dirty" condition (Text, Chinese, InfoGraphic)
         const isDirty = meta.issues.hasChineseText ||
@@ -82,17 +124,17 @@ export const createAssetPool = async (
             meta.issues.hasWatermark;
 
         if (isDirty) {
-            infoGraphics.push(originalUrl);
+            if (originalUrl) infoGraphics.push(originalUrl);
         } else {
             // Track B: Candidate for Product Pool
             if (refinedUrl) {
                 cleanedAssets.push(refinedUrl);
-                registerCandidate(refinedUrl, meta, idx);
+                registerCandidate(refinedUrl, meta, sourceIndex);
             }
 
             // Also keep clean originals as candidates for "sameProduct" check
             if (meta.qualityScore >= 60 && originalUrl) {
-                registerCandidate(originalUrl, meta, idx);
+                registerCandidate(originalUrl, meta, sourceIndex);
             }
         }
     });
@@ -103,6 +145,37 @@ export const createAssetPool = async (
     // 1. First refined asset (usually from Index 0 or best quality)
     // 2. First clean original
     // 3. Fallback to first original
+    const activeRunId = String(runContext?.runId || getActiveRunId() || "").trim();
+    const runtimeFingerprint = String(runContext?.productFingerprint || "").trim();
+    const scopedFingerprint = activeRunId
+        ? String(getRunScoped<string>(PRODUCT_FP_KEY, activeRunId, "") || "").trim()
+        : "";
+
+    let allowAnchorReuse =
+        !!activeRunId &&
+        !!runtimeFingerprint &&
+        !!scopedFingerprint &&
+        runtimeFingerprint === scopedFingerprint;
+
+    if (activeRunId && runtimeFingerprint && scopedFingerprint && runtimeFingerprint !== scopedFingerprint) {
+        console.warn("[AssetPool] fingerprint mismatch detected. Purging V68 cache and forcing regeneration.");
+        purgeAllV68();
+        allowAnchorReuse = false;
+    }
+
+    const cachedAnchor = allowAnchorReuse
+        ? getRunScoped<AnchorReuseCache>(ANCHOR_CACHE_KEY, activeRunId, null)
+        : null;
+    const cachedAnchorValid =
+        !!cachedAnchor &&
+        cachedAnchor.runId === activeRunId &&
+        cachedAnchor.fingerprint === runtimeFingerprint &&
+        !!cachedAnchor.primaryAnchor &&
+        !!cachedAnchor.validated;
+    if (allowAnchorReuse && !cachedAnchorValid) {
+        console.warn("[AssetPool] Anchor invalid → force regeneration");
+    }
+    const reusableAnchor = cachedAnchorValid ? cachedAnchor! : null;
 
     let primaryAnchor = "";
     let primaryAlpha = "";
@@ -126,6 +199,13 @@ export const createAssetPool = async (
         primaryAlpha = best.url;         // Transparent URL
         primarySourceIndex = best.originalIndex;
         console.log(`[AssetPool] 🏆 Using Sensing Master Anchor: index=${primarySourceIndex}`);
+    } else if (allowAnchorReuse && reusableAnchor) {
+        primaryAnchor = reusableAnchor.primaryAnchor;
+        primaryAlpha = reusableAnchor.primaryAlpha || "";
+        primarySourceIndex = Number.isFinite(reusableAnchor.sourceIndex as any)
+            ? Number(reusableAnchor.sourceIndex)
+            : 0;
+        console.log(`[AssetPool] ♻️ Reusing run-scoped anchor: index=${primarySourceIndex}`);
     } else {
         // [Legacy] Last-resort fallback
         primaryAnchor = cleanedAssets[0] || originalAssets[0]?.dataUri || "";
@@ -135,13 +215,9 @@ export const createAssetPool = async (
 
     // [V68] Safety Guard: Ensure primaryAnchor is URL, not data:
     if (primaryAnchor.startsWith("data:")) {
-        console.warn("[AssetPool] ⚠️ primaryAnchor is data: URI. Uploading to FAL...");
+        console.warn("[AssetPool] ⚠️ primaryAnchor is data: URI. Uploading to GCS...");
         try {
-            const { requireFalClient } = await import("../core/falClient");
-            requireFalClient(); // Ensure FAL client is ready
-            const res = await fetch(primaryAnchor);
-            const blob = await res.blob();
-            primaryAnchor = await fal.storage.upload(blob);
+            primaryAnchor = await uploadDataUriToGcs(primaryAnchor);
             console.log(`[AssetPool] ✅ Anchor uploaded: ${primaryAnchor.slice(0, 50)}...`);
         } catch (e) {
             console.error("[AssetPool] ❌ Anchor upload failed. Pipeline may fail.", e);
@@ -149,9 +225,7 @@ export const createAssetPool = async (
     }
     if (primaryAlpha.startsWith("data:")) {
         try {
-            const res = await fetch(primaryAlpha);
-            const blob = await res.blob();
-            primaryAlpha = await fal.storage.upload(blob);
+            primaryAlpha = await uploadDataUriToGcs(primaryAlpha);
         } catch (e) {
             console.warn("[AssetPool] Alpha upload failed, clearing alpha (strict mode).", e);
             primaryAlpha = "";
@@ -171,7 +245,9 @@ export const createAssetPool = async (
     const rejectedPool: string[] = [];
 
     // Include master/anchor as mandatory candidate
-    candidateMap.set(primaryAnchor, { url: primaryAnchor, viewType: "front", sourceIndex: primarySourceIndex });
+    if (primaryAnchor) {
+        candidateMap.set(primaryAnchor, { url: primaryAnchor, viewType: "front", sourceIndex: primarySourceIndex });
+    }
     const candidates = Array.from(candidateMap.values());
 
     console.log(`[AssetPool] 🔒 Running Similarity Gate on ${candidates.length} candidates...`);
@@ -239,11 +315,37 @@ export const createAssetPool = async (
             similarityToPrimary: masterCandidate?.similarity || 1,
             embeddingSimilarityToPrimary: masterCandidate?.embeddingSimilarity,
             qualityScore: primaryAnchorQualityScore,
-            validated: masterCandidate?.validated ?? true,
+            validated: masterCandidate?.validated ?? !!primaryAlpha,
         },
         primaryAnchor,
         primaryAnchorQualityScore,
         masterKpi: null,
+        masterViews: [],
+        detailSeeds: (detailCuts || [])
+            .map((d) => ({
+                sourceIndex: Number.isFinite(d.sourceIndex as any) ? Number(d.sourceIndex) : 0,
+                alphaUrl: String(d.cutoutUrl || ""),
+                previewUrl: String(d.previewUrl || d.cutoutUrl || ""),
+                score: 70,
+            }))
+            .filter((d) => !!d.alphaUrl && !!d.previewUrl),
+        masterGate: {
+            requiredViews: 4,
+            hasFourViews: false,
+            kpiPass95: false,
+            kpiPassUsable: false,
+            gateMode: MASTER_GATE_MODE,
+            checks: {
+                identityPass: false,
+                diversityPass: false,
+                qualityPass: false,
+                identityReasons: ["MASTER_FRONT_INVALID"],
+                diversityReasons: ["MASTER_VIEWS_NOT_READY"],
+                qualityReasons: ["MASTER_KPI_NOT_READY"],
+            },
+            pass: false,
+            reasons: ["MASTER_VIEWS_NOT_READY"],
+        },
         sameProduct: sameProductPool,
         rejected: rejectedPool,
         salvationCandidates: masterCandidate?.candidates || [],
@@ -290,6 +392,19 @@ export const createAssetPool = async (
         }
     } catch (e) {
         console.warn("[AssetPool] master KPI evaluation failed", e);
+    }
+
+    if (activeRunId && primaryAnchor) {
+        const cache: AnchorReuseCache = {
+            runId: activeRunId,
+            fingerprint: runtimeFingerprint || scopedFingerprint || "",
+            primaryAnchor,
+            primaryAlpha,
+            sourceIndex: primarySourceIndex,
+            qualityScore: primaryAnchorQualityScore,
+            validated: pool.master.validated,
+        };
+        setRunScoped(ANCHOR_CACHE_KEY, activeRunId, cache);
     }
 
     return pool;

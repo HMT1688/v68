@@ -39,86 +39,88 @@ export const generatePsdFromProject = async (project: Project): Promise<Blob> =>
 
     const children: Layer[] = [];
 
-    // 2. Iterate Sections and Create Layer Groups
-    // PSD Layer Order: Top is top. Visualstack: Top covers Bottom.
-    // If we want Section 1 at top, it should be top of list?
-    // In Canvas: (0,0) is top-left.
-    // ag-psd children: 0 is bottom, last is top? Or 0 is top?
-    // Usually standard array order matches visual top-to-bottom if we handle offsets correctly?
-    // Actually ag-psd order: array[0] is at the bottom of the layer stack (background).
-    // array[length-1] is at the top.
-    // BUT we are positioning them by Y coordinates.
-    // Let's create groups.
-
     // Background Layer (Deepest)
     children.push({
         name: "Background",
         canvas: createColorCanvas(width, totalHeight, "#ffffff")
     });
 
-    for (const layout of sectionLayouts) {
+    for (let i = 0; i < sectionLayouts.length; i++) {
+        const layout = sectionLayouts[i];
         const { section, yOffset, height } = layout;
-        const groupChildren: Layer[] = [];
 
-        // Section background to match EDIT tone
+        const roleFolders: Record<string, Layer[]> = {
+            Background: [],
+            Product: [],
+            Shadow: [],
+            Effects: [],
+            Text: [],
+        };
+
         const sectionBg = SECTION_TONE_MAP[section.type]?.bg || "#ffffff";
-        groupChildren.push({
+        roleFolders.Background.push({
             name: "Section Background",
             left: 0,
             top: yOffset,
-            canvas: createColorCanvas(width, height, sectionBg)
+            canvas: createColorCanvas(width, height, sectionBg),
         });
 
         const layers = section.imageLayers && section.imageLayers.length > 0
             ? section.imageLayers
-            : (section.imageUrl ? [{ id: "base-layer", url: section.imageUrl, layout: { x: 0, y: 0, width: 100, height: 100 } }] : []);
+            : (section.imageUrl ? [{ id: "base-layer", url: section.imageUrl, layout: { x: 0, y: 0, width: 100, height: 100 }, role: "bg" as any }] : []);
 
-        if (layers.length > 0) {
-            for (const layer of layers) {
-                try {
-                    const img = await loadImageElement(layer.url);
-                    const cvs = document.createElement("canvas");
-                    cvs.width = width;
-                    cvs.height = height;
-                    const ctx = cvs.getContext("2d");
-                    if (ctx) {
-                        const lx = (layer.layout.x / 100) * width;
-                        const ly = (layer.layout.y / 100) * height;
-                        const lw = (layer.layout.width / 100) * width;
-                        const lh = (layer.layout.height / 100) * height;
-                        ctx.drawImage(img, lx, ly, lw, lh);
-                        groupChildren.push({
-                            name: "Image Layer",
-                            left: 0,
-                            top: yOffset,
-                            canvas: cvs
-                        });
-                    }
-                } catch (e) {
-                    console.warn("Failed to load layer for PSD", e);
-                }
+        for (const layer of layers) {
+            try {
+                const img = await loadImageElement(layer.url);
+                const cvs = document.createElement("canvas");
+                cvs.width = width;
+                cvs.height = height;
+                const ctx = cvs.getContext("2d");
+                if (!ctx) continue;
+
+                const lx = (layer.layout.x / 100) * width;
+                const ly = (layer.layout.y / 100) * height;
+                const lw = (layer.layout.width / 100) * width;
+                const lh = (layer.layout.height / 100) * height;
+                ctx.drawImage(img, lx, ly, lw, lh);
+
+                const role = String(layer.role || "other").toLowerCase();
+                const folderName =
+                    role === "bg" ? "Background"
+                        : role === "product" ? "Product"
+                            : role === "shadow" ? "Shadow"
+                                : "Effects";
+
+                roleFolders[folderName].push({
+                    name: `${folderName} · ${layer.id}`,
+                    left: 0,
+                    top: yOffset,
+                    canvas: cvs,
+                    opacity: typeof (layer as any).opacity === "number" ? Math.round((layer as any).opacity * 255) : undefined,
+                } as any);
+            } catch (e) {
+                console.warn("Failed to load layer for PSD", e);
             }
-        } else {
-            groupChildren.push({
-                name: "Background Color",
-                left: 0,
-                top: yOffset,
-                canvas: createColorCanvas(width, height, "#f3f4f6")
-            });
         }
 
-        // 2.2 Text Layers
         if (section.textBlocks) {
             for (const block of section.textBlocks) {
-                groupChildren.push(createTextLayer(block, section.id, width, height, yOffset));
+                roleFolders.Text.push(createTextLayer(block, section.id, width, height, yOffset));
             }
         }
 
-        // Add Group
+        const orderedFolders = ["Background", "Product", "Shadow", "Effects", "Text"]
+            .map((name) => ({
+                name,
+                opened: true,
+                children: roleFolders[name] || [],
+            }))
+            .filter((folder) => folder.children.length > 0);
+
         children.push({
-            name: `${section.type} - ${section.id}`,
+            name: `Section ${String(i + 1).padStart(2, "0")} · ${section.type} · ${section.id}`,
             opened: true,
-            children: groupChildren
+            children: orderedFolders,
         });
     }
 

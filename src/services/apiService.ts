@@ -1,12 +1,13 @@
 // services/apiService.ts
 import * as fal from "@fal-ai/serverless-client"; // [V68] Import FAL
 import { FAL_MODELS, requireFalClient, subscribeFal } from "./core/falClient";
-import { getGeminiClient, MODELS, requestGeminiWithFallback } from "./core/geminiClient";
+import { getGeminiClient, MODELS } from "./core/geminiClient";
 import { withRetry, cleanJsonText } from "./core/utils";
 import { pickFalImageUrl } from "./core/falClient";
 import { addPaddingToImage } from "../utils/downloadUtils";
 import { fal as endpoints } from "../config/modelRegistry";
 import { uploadDataUriToGcs } from "./core/gcsClient";
+import { canRunNano, noteNanoCall, noteNanoDenied } from "./core/costGuard";
 import type { BoundingBox } from "../types";
 
 // ----------------------------
@@ -36,13 +37,51 @@ export const removeBg = async (
                 i.src = imageDataUriOrUrl;
             });
 
-            const x_min = Math.round(((bbox.x || 0) / 1000) * img.width);
-            const y_min = Math.round(((bbox.y || 0) / 1000) * img.height);
-            const x_max = Math.round((((bbox.x || 0) + (bbox.w || 0)) / 1000) * img.width);
-            const y_max = Math.round((((bbox.y || 0) + (bbox.h || 0)) / 1000) * img.height);
+            const bx = Number(bbox.x || 0);
+            const by = Number(bbox.y || 0);
+            const bw = Number(bbox.w || 0);
+            const bh = Number(bbox.h || 0);
+            const maxRaw = Math.max(Math.abs(bx), Math.abs(by), Math.abs(bw), Math.abs(bh));
+
+            // bbox format detection:
+            // - <=1.5: normalized 0..1
+            // - <=1005: normalized 0..1000
+            // - else: pixel coords
+            let x1 = 0, y1 = 0, x2 = img.width - 1, y2 = img.height - 1;
+            let mode: "norm_1" | "norm_1000" | "pixel" = "norm_1000";
+
+            if (maxRaw <= 1.5) {
+                mode = "norm_1";
+                x1 = Math.round(bx * img.width);
+                y1 = Math.round(by * img.height);
+                x2 = Math.round((bx + bw) * img.width);
+                y2 = Math.round((by + bh) * img.height);
+            } else if (maxRaw <= 1005) {
+                mode = "norm_1000";
+                x1 = Math.round((bx / 1000) * img.width);
+                y1 = Math.round((by / 1000) * img.height);
+                x2 = Math.round(((bx + bw) / 1000) * img.width);
+                y2 = Math.round(((by + bh) / 1000) * img.height);
+            } else {
+                mode = "pixel";
+                x1 = Math.round(bx);
+                y1 = Math.round(by);
+                x2 = Math.round(bx + bw);
+                y2 = Math.round(by + bh);
+            }
+
+            const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
+            let x_min = clamp(x1, 0, img.width - 1);
+            let y_min = clamp(y1, 0, img.height - 1);
+            let x_max = clamp(x2, 0, img.width - 1);
+            let y_max = clamp(y2, 0, img.height - 1);
+
+            // ensure valid box
+            if (x_max <= x_min) x_max = Math.min(img.width - 1, x_min + 1);
+            if (y_max <= y_min) y_max = Math.min(img.height - 1, y_min + 1);
 
             console.log(
-                `[SAM2] Parsed Pixels: ${x_min}, ${y_min}, ${x_max}, ${y_max} (Original: ${img.width}x${img.height})`
+                `[SAM2] Parsed Pixels(${mode}): ${x_min}, ${y_min}, ${x_max}, ${y_max} (Original: ${img.width}x${img.height})`
             );
 
             // Official Schema: box_prompts: [{ x_min, y_min, x_max, y_max }]
@@ -70,7 +109,7 @@ export const removeBg = async (
 // ----------------------------
 export const analyzeGeneratedImageQuality = async (urlOrDataUri: string) => {
     const { genAI } = getGeminiClient();
-    // Using SENSING (Flash) for speed, or SENSING_PRO if critical
+    // QA는 속도 우선: Flash 고정
     const model = genAI.getGenerativeModel({
         model: MODELS.SENSING,
         generationConfig: { responseMimeType: "application/json" },
@@ -114,16 +153,10 @@ Schema:
         }
     }
 
-    const result = await requestGeminiWithFallback(
-        async (modelId) => {
-            const { genAI } = getGeminiClient();
-            const model = genAI.getGenerativeModel({
-                model: modelId,
-                generationConfig: { responseMimeType: "application/json" },
-            });
-            return model.generateContent([{ text: prompt }, imagePart]);
-        },
-        "QA: Generated Image Quality"
+    const result = await withRetry(
+        () => model.generateContent([{ text: prompt }, imagePart]),
+        1,
+        800
     );
     return JSON.parse(cleanJsonText(result.response.text()));
 };
@@ -194,6 +227,11 @@ export const generateNanoBananaSalvation = async (
     mode: "standard" | "conservative" | "aggressive"
 ): Promise<string> => {
     requireFalClient();
+    if (!canRunNano()) {
+        noteNanoDenied();
+        throw new Error("[CostGuard] Nano Banana call skipped (budget reached)");
+    }
+    noteNanoCall();
 
     let prompt = "";
     let strength = 0.95;
@@ -273,6 +311,66 @@ Do not change the product color or logo placement.
 
     const url = out?.images?.[0]?.url;
     if (!url) throw new Error("Nano Banana salvation failed");
+    return url;
+};
+
+// ----------------------------
+// NANO BANANA VIEW VARIATION (Master multi-view)
+// ----------------------------
+export const generateNanoBananaView = async (
+    referenceImageUrl: string,
+    viewType: "front" | "side" | "back" | "detail",
+    productName: string,
+    directive?: string
+): Promise<string> => {
+    requireFalClient();
+    if (!canRunNano()) {
+        noteNanoDenied();
+        throw new Error("[CostGuard] Nano view generation skipped (budget reached)");
+    }
+    noteNanoCall();
+
+    let finalImageUrl = referenceImageUrl;
+    if (referenceImageUrl.startsWith("data:")) {
+        finalImageUrl = await uploadDataUriToGcs(referenceImageUrl);
+    }
+    if (finalImageUrl.startsWith("data:")) {
+        throw new Error("[NanoView] GCS upload failed; refusing dataUri");
+    }
+
+    const viewPromptMap: Record<string, string> = {
+        front: "front view, full product visible",
+        side: "strict side view, full product visible",
+        back: "strict back view, full product visible",
+        detail: "detail close-up while preserving exact product identity",
+    };
+
+    const prompt = `
+Create a clean white-background product master variation for ${productName}.
+${viewPromptMap[viewType] || viewPromptMap.front}.
+${directive ? `Camera instruction: ${directive}.` : ""}
+Strict identity lock: preserve exact geometry, color, texture, logo, and proportions.
+Single complete product only, all parts must stay physically connected and plausible.
+No extra parts, no duplicate products, no broken or floating parts.
+No text, no letters, no typography, no watermark.
+    `.trim();
+
+    const out: any = await withRetry(
+        () =>
+            subscribeFal(
+                FAL_MODELS.NANO_BANANA,
+                {
+                    prompt,
+                    image_urls: [finalImageUrl],
+                },
+                { logs: true }
+            ),
+        2,
+        20000
+    );
+
+    const url = out?.images?.[0]?.url || out?.image?.url || out?.url;
+    if (!url) throw new Error("Nano Banana view generation failed");
     return url;
 };
 
